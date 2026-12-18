@@ -1,72 +1,50 @@
 export const BOARD_SIZE = 4;
 export const TARGET_TILE = 2048;
 
-export type Direction = 'left' | 'right' | 'up' | 'down';
-export type Board = number[][];
+export interface Tile {
+  id: string;
+  value: number;
+}
+export type Cell = Tile | null;
+export type Board = Cell[][];
+export type GameStatus = 'playing' | 'won' | 'gameover';
+export type Position = { row: number; col: number };
 
-export interface MoveResult {
+export interface GameState {
   board: Board;
+  score: number;
+  bestScore: number;
+  status: GameStatus;
+}
+export interface DropResult {
+  state: GameState;
   moved: boolean;
-  scoreGain: number;
+  merged: boolean;
+  spawned: boolean;
+  reason?: 'empty-source' | 'same-cell' | 'different-value' | 'finished';
+}
+
+let nextTileId = 1;
+function makeTile(value: number): Tile {
+  return { id: `tile-${nextTileId++}`, value };
 }
 
 export function createEmptyBoard(): Board {
-  return Array.from({ length: BOARD_SIZE }, () => Array<number>(BOARD_SIZE).fill(0));
+  return Array.from({ length: BOARD_SIZE }, () => Array<Cell>(BOARD_SIZE).fill(null));
 }
 
 export function cloneBoard(board: Board): Board {
-  return board.map((row) => [...row]);
+  return board.map((row) => row.map((tile) => tile ? { ...tile } : null));
 }
 
-function coordinatesForLine(direction: Direction, line: number): Array<[number, number]> {
-  return Array.from({ length: BOARD_SIZE }, (_, index): [number, number] => {
-    switch (direction) {
-      case 'left': return [line, index];
-      case 'right': return [line, BOARD_SIZE - 1 - index];
-      case 'up': return [index, line];
-      case 'down': return [BOARD_SIZE - 1 - index, line];
-    }
-  });
+export function occupiedCount(board: Board): number {
+  return board.reduce((count, row) => count + row.filter(Boolean).length, 0);
 }
 
-export function moveBoard(board: Board, direction: Direction): MoveResult {
-  const next = createEmptyBoard();
-  let scoreGain = 0;
-
-  for (let line = 0; line < BOARD_SIZE; line += 1) {
-    const coordinates = coordinatesForLine(direction, line);
-    const values = coordinates
-      .map(([row, col]) => board[row][col])
-      .filter((value) => value !== 0);
-
-    const merged: number[] = [];
-    for (let index = 0; index < values.length; index += 1) {
-      if (values[index] === values[index + 1]) {
-        const value = values[index] * 2;
-        merged.push(value);
-        scoreGain += value;
-        index += 1;
-      } else {
-        merged.push(values[index]);
-      }
-    }
-
-    coordinates.forEach(([row, col], index) => {
-      next[row][col] = merged[index] ?? 0;
-    });
-  }
-
-  const moved = next.some((row, rowIndex) =>
-    row.some((value, colIndex) => value !== board[rowIndex][colIndex]),
-  );
-
-  return { board: next, moved, scoreGain };
-}
-
-export function emptyCells(board: Board): Array<[number, number]> {
-  const cells: Array<[number, number]> = [];
-  board.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
-    if (value === 0) cells.push([rowIndex, colIndex]);
+export function emptyCells(board: Board): Position[] {
+  const cells: Position[] = [];
+  board.forEach((row, rowIndex) => row.forEach((tile, colIndex) => {
+    if (!tile) cells.push({ row: rowIndex, col: colIndex });
   }));
   return cells;
 }
@@ -74,30 +52,102 @@ export function emptyCells(board: Board): Array<[number, number]> {
 export function spawnTile(board: Board, rng: () => number = Math.random): Board {
   const cells = emptyCells(board);
   if (cells.length === 0) return cloneBoard(board);
-
-  const position = Math.min(cells.length - 1, Math.floor(rng() * cells.length));
-  const [row, col] = cells[position];
-  const value = rng() < 0.9 ? 2 : 4;
+  const positionRoll = Math.max(0, Math.min(0.999999999, rng()));
+  const valueRoll = Math.max(0, Math.min(0.999999999, rng()));
+  const position = cells[Math.floor(positionRoll * cells.length)];
   const next = cloneBoard(board);
-  next[row][col] = value;
+  next[position.row][position.col] = makeTile(valueRoll < 0.9 ? 2 : 4);
   return next;
 }
 
-export function hasWon(board: Board): boolean {
-  return board.some((row) => row.some((value) => value >= TARGET_TILE));
+export function createNewGame(rng: () => number = Math.random): GameState {
+  let board = createEmptyBoard();
+  board = spawnTile(board, rng);
+  board = spawnTile(board, rng);
+  return { board, score: 0, bestScore: 0, status: 'playing' };
 }
 
-export function canMove(board: Board): boolean {
-  if (emptyCells(board).length > 0) return true;
+export function hasWon(board: Board): boolean {
+  return board.some((row) => row.some((tile) => (tile?.value ?? 0) >= TARGET_TILE));
+}
 
-  for (let row = 0; row < BOARD_SIZE; row += 1) {
-    for (let col = 0; col < BOARD_SIZE; col += 1) {
-      const value = board[row][col];
-      if (row + 1 < BOARD_SIZE && board[row + 1][col] === value) return true;
-      if (col + 1 < BOARD_SIZE && board[row][col + 1] === value) return true;
+/** Any equal-valued pair is mergeable; adjacency is deliberately irrelevant. */
+export function hasMergePair(board: Board): boolean {
+  const seen = new Set<number>();
+  for (const row of board) {
+    for (const tile of row) {
+      if (!tile) continue;
+      if (seen.has(tile.value)) return true;
+      seen.add(tile.value);
     }
   }
   return false;
+}
+
+export function isGameOver(board: Board): boolean {
+  return emptyCells(board).length === 0 && !hasMergePair(board);
+}
+
+export function canMove(board: Board): boolean {
+  return emptyCells(board).length > 0 || hasMergePair(board);
+}
+
+export function isInsideBoard(position: Position): boolean {
+  return Number.isInteger(position.row) && Number.isInteger(position.col) &&
+    position.row >= 0 && position.row < BOARD_SIZE &&
+    position.col >= 0 && position.col < BOARD_SIZE;
+}
+
+export function applyDrop(
+  current: GameState,
+  source: Position,
+  destination: Position,
+  rng: () => number = Math.random,
+): DropResult {
+  if (current.status !== 'playing') {
+    return { state: current, moved: false, merged: false, spawned: false, reason: 'finished' };
+  }
+  if (!isInsideBoard(source) || !isInsideBoard(destination)) {
+    return { state: current, moved: false, merged: false, spawned: false, reason: 'empty-source' };
+  }
+  const sourceTile = current.board[source.row][source.col];
+  if (!sourceTile) {
+    return { state: current, moved: false, merged: false, spawned: false, reason: 'empty-source' };
+  }
+  if (source.row === destination.row && source.col === destination.col) {
+    return { state: current, moved: false, merged: false, spawned: false, reason: 'same-cell' };
+  }
+
+  const targetTile = current.board[destination.row][destination.col];
+  if (targetTile && targetTile.value !== sourceTile.value) {
+    return { state: current, moved: false, merged: false, spawned: false, reason: 'different-value' };
+  }
+
+  const board = cloneBoard(current.board);
+  board[source.row][source.col] = null;
+  const merged = Boolean(targetTile);
+  const mergedValue = merged ? sourceTile.value * 2 : sourceTile.value;
+  board[destination.row][destination.col] = merged
+    ? makeTile(mergedValue)
+    : { ...sourceTile };
+
+  const score = current.score + (merged ? mergedValue : 0);
+  const bestScore = Math.max(current.bestScore, score);
+  const beforeSpawn = board;
+  const spawnedBoard = emptyCells(board).length > 0 ? spawnTile(board, rng) : cloneBoard(board);
+  const spawned = occupiedCount(spawnedBoard) > occupiedCount(beforeSpawn);
+  const status: GameStatus = hasWon(spawnedBoard)
+    ? 'won'
+    : isGameOver(spawnedBoard)
+      ? 'gameover'
+      : 'playing';
+
+  return {
+    state: { board: spawnedBoard, score, bestScore, status },
+    moved: true,
+    merged,
+    spawned,
+  };
 }
 
 export function isValidBoard(value: unknown): value is Board {
@@ -105,11 +155,17 @@ export function isValidBoard(value: unknown): value is Board {
   return value.every((row) =>
     Array.isArray(row) &&
     row.length === BOARD_SIZE &&
-    row.every((cell) => Number.isSafeInteger(cell) && cell >= 0 &&
-      (cell === 0 || Number.isInteger(Math.log2(cell)))),
+    row.every((cell) => cell === null ||
+      (typeof cell === 'object' && cell !== null &&
+        typeof (cell as Tile).id === 'string' &&
+        (cell as Tile).id.length > 0 &&
+        Number.isSafeInteger((cell as Tile).value) &&
+        (cell as Tile).value > 0 &&
+        Number.isInteger(Math.log2((cell as Tile).value))),
+    ),
   );
 }
 
-export function createNewGame(rng: () => number = Math.random): Board {
-  return spawnTile(spawnTile(createEmptyBoard(), rng), rng);
+export function boardFromValues(values: number[][]): Board {
+  return values.map((row) => row.map((value) => value === 0 ? null : makeTile(value)));
 }
