@@ -13,7 +13,7 @@
 | Inspect main-branch runtime and dependencies | Complete | Phaser 4.3.0 dependency and existing Canvas scene confirmed |
 | Rebuild game core for individual tile drag/drop | In progress | src/game/logic.ts on feature branch |
 | Implement Phaser touch-first scene | In progress | src/main.ts on feature branch |
-| Unit, browser and mobile-emulation verification | Pending | GitHub Actions required |
+| Unit, browser and mobile-emulation verification | Complete | GitHub Actions run 50317848685 passed: typecheck, Vitest, build, desktop/mobile Playwright and Pixel 7 touch drag |
 | Real-phone playtest | Pending | Human test required |
 | WeChat/Douyin platform implementation | Not started | Separate platform runtime and official developer-tool validation |
 
@@ -39,4 +39,4 @@
 
 ## Next gate
 
-Run typecheck, unit tests, production build and real Playwright canvas drags in desktop Chromium and Pixel 7 emulation. Do not merge the PR until CI and code review evidence are available. Real-device testing remains required.
+Run the game on at least one real iOS or Android phone and verify touch pickup, drag tracking, release target, invalid-drop return, merge feedback, safe areas and narrow-screen layout. Record device/browser evidence before promoting the PR from draft. Do not merge without explicit approval.

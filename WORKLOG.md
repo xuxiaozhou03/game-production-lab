@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 is being rebuilt as a Phaser 4.3.0 canvas game on feat/game-001-phaser-drag-merge. PR #3 was closed without merging. The frozen drag-and-drop Number Merge specification remains authoritative. Draft PR #5 contains the new implementation; CI is running and real-phone playtesting remains pending.
+**Stage:** Game 001 is being rebuilt as a Phaser 4.3.0 canvas game on feat/game-001-phaser-drag-merge. PR #3 was closed without merging. The frozen drag-and-drop Number Merge specification remains authoritative. Draft PR #5 contains the new implementation. GitHub Actions passed on commit 7667526; real-phone playtesting remains pending.
 
 ## Milestones
 
@@ -15,7 +15,7 @@
 | Freeze drag-and-drop Number Merge rules | Updated | docs/GDD_GAME_001_2048.md v1.1 |
 | Define observable acceptance criteria and Playwright scenarios | Updated | docs/ACCEPTANCE_CRITERIA_GAME_001.md; tests not implemented yet |
 | Implement new game logic and UI | In progress | Draft PR #5; Phaser canvas implementation on feat/game-001-phaser-drag-merge |
-| Run unit tests and real-interaction Playwright tests | In progress | GitHub Actions on draft PR #5; latest run pending |
+| Run unit tests and real-interaction Playwright tests | Complete | GitHub Actions run 50317848685 passed on commit 7667526; desktop, mobile emulation and touch drag verified |
 | Human playtest and release | Not started | Human observations, verified build and deployment required |
 | Review and generalize production workflow | Not started | Evidence-backed retrospective |
 
@@ -37,7 +37,7 @@
 
 ## Next action
 
-Complete Phaser canvas drag/drop verification, review the CI results and run real-phone touch playtests. Do not merge or publish until the new implementation is reviewed and accepted.
+Run real-phone touch playtests, review the draft PR and record device evidence. Do not merge or publish until the new implementation is reviewed and accepted.
 
 ## Update convention
 
