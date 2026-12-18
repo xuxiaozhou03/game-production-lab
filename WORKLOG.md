@@ -30,7 +30,7 @@
 - Reaching 2048 ends the current run and prompts a new game; no continue option.
 - Game over requires a full board with no equal-valued pair anywhere.
 - Restart resets the run and preserves best score.
-- Mouse, touch, and an accessible keyboard alternative are required.
+- Mobile portrait and touch-first interaction are primary requirements; mouse and accessible keyboard support are secondary compatibility/accessibility requirements.
 - Existing Phaser 4.3.0 + TypeScript + Vite stack is retained provisionally; confirm implementation fit before coding.
 - Playwright must exercise real rendered UI interactions and assert visible outcomes. A page-load smoke test is insufficient.
 - Keep one GitHub Monorepo and one GitHub Pages portal. Do not create a separate repository for this game.
