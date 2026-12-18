@@ -138,10 +138,9 @@ function attemptDrop(source: Position, destination: Position): void {
   state = result.state;
   if (state.bestScore > bestScore) saveBestScore(state.bestScore);
   render();
+  if (state.status === 'won' || state.status === 'gameover') return;
   if (result.merged) {
-    setMessage(state.status === 'won'
-      ? '合并成功！达到 2048，挑战完成。'
-      : `合并成功！得分 +${result.state.board[destination.row][destination.col]?.value ?? 0}`);
+    setMessage(`合并成功！得分 +${result.state.board[destination.row][destination.col]?.value ?? 0}`);
   } else {
     setMessage('移动成功！');
   }
