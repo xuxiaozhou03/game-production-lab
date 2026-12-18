@@ -149,3 +149,12 @@ The first experiment should answer:
 6. Which parts of the workflow are genuinely reusable across future games?
 
 Only generalize the production system after the experiment provides evidence.
+
+
+## Game-first and cross-platform implementation principle
+
+Every H5 deliverable is a **game, not a webpage**. Build it with game-oriented systems and presentation: scenes/states, game loop, input, rules, rendering, animation, audio, progression, and feedback. Choose a suitable code-first game framework such as Phaser or PixiJS when appropriate; do not default to website layouts or visual-editor workflows.
+
+For WeChat Mini Games, Douyin Mini Games, and other targets, **reuse the game rather than blindly porting the H5 implementation**. Reuse the game design, rules, level/configuration data, art direction, assets, and genuinely platform-independent logic. Implement rendering, input, audio, loading, lifecycle, storage, ads, login, sharing, packaging, and other runtime-dependent features using each platform's supported APIs and idiomatic development approach. Phaser browser code is not assumed to run unchanged in a mini-game runtime.
+
+Keep a small shared game core where dependencies truly permit it, and separate platform-specific runtime implementations. H5 is optional as a validation/distribution target, not a mandatory architecture or migration stage. When a domestic mini-game platform is the primary target, direct platform-first development is valid. See [Game-First and Cross-Platform Development Standard](docs/production-standards/GAME_FIRST_CROSS_PLATFORM.md).
