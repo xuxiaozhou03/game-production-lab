@@ -3,7 +3,7 @@
 > Status: Acceptance scenarios implemented; CI verification passed on 2026-12-18
 > Date: 2026-12-18
 > Source of truth: docs/GDD_GAME_001_2048.md
-> These are planned acceptance tests, not evidence that tests have already been implemented or passed.
+> CI execution evidence is recorded in Section 7; real-device human playtesting remains outstanding.
 
 ## 1. Test principles
 
