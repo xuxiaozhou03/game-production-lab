@@ -23,12 +23,16 @@ async function swipe(page: Page, direction: 'left' | 'right' | 'up' | 'down'): P
   await page.mouse.move(end.x, end.y, { steps: 8 });
   await page.mouse.up();
 }
-test('shows a classic 2048 title screen before starting', async ({ page }) => {
+test('shows a classic 2048 title screen before starting', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.locator('#game-root canvas')).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
   const viewport = page.viewportSize()!;
-  await page.mouse.click(viewport.width / 2, viewport.height * 0.77);
+  if (info.project.name === 'mobile-pixel') {
+    await page.touchscreen.tap(viewport.width / 2, viewport.height * 0.77);
+  } else {
+    await page.mouse.click(viewport.width / 2, viewport.height * 0.77);
+  }
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
   const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
   expect(s.values.flat().filter(Boolean)).toHaveLength(2);
@@ -36,9 +40,11 @@ test('shows a classic 2048 title screen before starting', async ({ page }) => {
 test('moves and merges tiles through an actual left swipe', async ({ page }) => {
   await page.goto('/?fixture=swipe-left');
   await expect(page.locator('canvas')).toBeVisible();
+  const before = await page.evaluate(() => window.__gameDebug!.getSnapshot());
   await swipe(page, 'left');
   await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[0][0])).toBe(4);
   const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  console.log('pointer swipe diagnostics', { before, after: s, metrics: await page.evaluate(() => window.__gameDebug!.getBoardRect()) });
   expect(s.values[0][1]).toBe(0);
   expect(s.score).toBe(4);
   expect(s.moves).toBe(1);
@@ -47,6 +53,7 @@ test('moves and merges tiles through an actual left swipe', async ({ page }) => 
 test('supports all four keyboard directions', async ({ page }) => {
   for (const [key, direction] of [['ArrowLeft','left'],['ArrowRight','right'],['ArrowUp','up'],['ArrowDown','down']]) {
     await page.goto('/?fixture=key');
+    await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
     await page.keyboard.press(key);
     const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
     expect(s.moves).toBe(1);
