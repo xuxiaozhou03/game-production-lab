@@ -57,6 +57,8 @@ class NumberMergeScene extends Phaser.Scene {
   private reducedMotion = false;
   private mergedTileIds = new Set<string>();
   private audioContext: AudioContext | null = null;
+  private soundEnabled = true;
+  private lastSound = 'none';
   constructor() { super('Gameplay'); }
 
   create(): void {
@@ -73,22 +75,76 @@ class NumberMergeScene extends Phaser.Scene {
     this.renderGame();
     this.installDebugBridge();
   }
-  private playTone(frequency: number, duration = 0.07): void {
+  private ensureAudioContext(): AudioContext | null {
     try {
       const AudioCtor = window.AudioContext;
-      if (!AudioCtor) return;
+      if (!AudioCtor) return null;
       this.audioContext ??= new AudioCtor();
       if (this.audioContext.state === 'suspended') void this.audioContext.resume();
-      const oscillator = this.audioContext.createOscillator();
-      const gain = this.audioContext.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
-      gain.gain.setValueAtTime(0.0001, this.audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.1, this.audioContext.currentTime + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, this.audioContext.currentTime + duration);
-      oscillator.connect(gain); gain.connect(this.audioContext.destination);
-      oscillator.start(); oscillator.stop(this.audioContext.currentTime + duration + 0.02);
+      return this.audioContext;
+    } catch { return null; }
+  }
+  private playTone(
+    frequency: number, duration = 0.07, wave: OscillatorType = 'sine', volume = 0.075,
+    delay = 0,
+  ): void {
+    if (!this.soundEnabled) return;
+    const context = this.ensureAudioContext();
+    if (!context) return;
+    try {
+      const startAt = context.currentTime + delay;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = wave;
+      oscillator.frequency.setValueAtTime(frequency, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + duration + 0.025);
     } catch { /* Audio is optional. */ }
+  }
+  private playMoveSound(): void {
+    this.lastSound = 'move';
+    this.playTone(390, 0.045, 'triangle', 0.035);
+  }
+  private playMergeSound(value: number): void {
+    this.lastSound = 'merge';
+    const base = value >= 512 ? 660 : value >= 128 ? 587 : 523;
+    this.playTone(base, 0.12, 'triangle', 0.09);
+    this.playTone(base * 1.25, 0.16, 'sine', 0.065, 0.055);
+    this.playTone(base * 1.5, 0.2, 'sine', 0.05, 0.11);
+  }
+  private playEndSound(won: boolean): void {
+    this.lastSound = won ? 'win' : 'gameover';
+    if (won) {
+      [523, 659, 784, 1047].forEach((frequency, index) =>
+        this.playTone(frequency, 0.24, 'triangle', 0.075, index * 0.095));
+    } else {
+      [330, 262, 196].forEach((frequency, index) =>
+        this.playTone(frequency, 0.2, 'sine', 0.06, index * 0.11));
+    }
+  }
+  private toggleSound = (): void => {
+    this.soundEnabled = !this.soundEnabled;
+    this.lastSound = this.soundEnabled ? 'enabled' : 'muted';
+    if (this.soundEnabled) this.playTone(660, 0.08, 'triangle', 0.06);
+    this.publishGameState();
+    this.renderSoundButton();
+  };
+  private renderSoundButton(): void {
+    // The button is rendered as part of the game HUD and has a generous touch target.
+    const button = this.add.container(this.scale.width / pixelRatio - 34, 38);
+    const plate = this.add.circle(0, 0, 22, 0x303846, 1).setStrokeStyle(1.5, 0x86744d, 1);
+    const label = this.add.text(0, 0, this.soundEnabled ? '♫' : '×', {
+      fontFamily: 'Arial, sans-serif', fontSize: '23px', fontStyle: 'bold',
+      color: this.soundEnabled ? '#f5d77c' : '#aaa39a',
+    }).setOrigin(0.5);
+    button.add([plate, label]).setSize(48, 48);
+    button.setInteractive(new Phaser.Geom.Circle(0, 0, 24), Phaser.Geom.Circle.Contains);
+    button.on('pointerdown', this.toggleSound);
   }
   private pointInsideBoard(x: number, y: number): boolean {
     const m = this.metrics;
@@ -136,7 +192,8 @@ class NumberMergeScene extends Phaser.Scene {
     const result = attemptMove(this.state, direction, this.randomSource);
     if (!result.accepted) {
       this.statusText = '这个方向无法移动。';
-      this.playTone(180, 0.05);
+      this.lastSound = 'invalid';
+      this.playTone(180, 0.075, 'sawtooth', 0.035);
       this.renderGame();
       return;
     }
@@ -155,14 +212,18 @@ class NumberMergeScene extends Phaser.Scene {
     this.state.bestScore = this.bestScore;
     saveBestScore(this.bestScore);
     this.statusText = result.merged ? '合并！继续挑战 2048。' : '移动成功。';
-    this.playTone(result.merged ? 720 : 360, result.merged ? 0.13 : 0.06);
+    if (result.merged) this.playMergeSound(result.state.board.flat().reduce((max, tile) => Math.max(max, tile?.value ?? 0), 0));
+    else this.playMoveSound();
+    if (this.state.phase !== 'playing') this.playEndSound(this.state.phase === 'won');
     this.renderGame(true, result.merged);
   }
   private restart = (): void => {
     this.state = createNewGame(Math.random, this.bestScore);
     this.moves = 0;
     this.statusText = '新的一局开始了，向四个方向滑动。';
-    this.playTone(440, 0.09);
+    this.lastSound = 'restart';
+    this.playTone(440, 0.075, 'triangle', 0.065);
+    this.playTone(587, 0.09, 'triangle', 0.055, 0.07);
     this.renderGame();
   };
   private renderGame(animate = false, merged = false): void {
@@ -184,6 +245,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.add.text(width / 2, 76, '经典数字合成', {
       fontFamily: 'Arial, sans-serif', fontSize: '14px', color: '#b8b2a8',
     }).setOrigin(0.5);
+    this.renderSoundButton();
     this.drawScoreCard(width / 2 - 76, 120, '得分', this.state.score);
     this.drawScoreCard(width / 2 + 76, 120, '最高分', this.bestScore);
     const board = this.add.graphics();
@@ -225,6 +287,8 @@ class NumberMergeScene extends Phaser.Scene {
     root.dataset.gameScreen = this.state.phase;
     root.dataset.gameMoves = String(this.moves);
     root.dataset.gameScore = String(this.state.score);
+    root.dataset.gameSoundEnabled = String(this.soundEnabled);
+    root.dataset.gameLastSound = this.lastSound;
     root.dataset.gameLastInput = this.lastInput;
     root.dataset.gameBoard = JSON.stringify(this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)));
     root.dataset.gameBoardRect = JSON.stringify({
