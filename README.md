@@ -122,3 +122,14 @@ Repository files are the source of truth; a separate issue-management system is 
 **Stage:** Game 001's original directional-slide implementation was found to use the wrong mechanic and is superseded. Its replacement drag-and-drop Number Merge rules and mobile-first acceptance plan are documented in the open PR #2. The replacement gameplay implementation and its real-interaction mobile tests have not yet been completed or verified.
 
 See [PROJECT.md](PROJECT.md) for the working charter, [Mobile-First Production Standard](docs/production-standards/MOBILE_FIRST.md) for mandatory cross-game requirements, [Game 001 design](docs/GDD_GAME_001_2048.md) for the first experiment, and [the portal](portal/) for the site entry point.
+
+
+## Game-first H5 and cross-platform development
+
+**H5 is a game, not a webpage.** Build a playable game using game-oriented architecture and presentation—scenes, game loop, input, rules, rendering, animation, audio, and feedback. Select a suitable code-first framework such as Phaser or PixiJS when appropriate; do not default to website-style layouts or require a visual editor.
+
+**Reuse the game, adapt the implementation.** Across H5, WeChat Mini Games, Douyin Mini Games, and overseas platforms, reuse game design, rules, level/configuration data, art direction, and assets wherever practical. Implement rendering, input, audio, loading, lifecycle, storage, ads, login, sharing, packaging, and platform services using each target platform's supported APIs and idiomatic approach. Do not assume Phaser browser code runs unchanged in a mini-game runtime.
+
+Keep genuinely platform-independent game logic shared, but do not force runtime-dependent code into one universal implementation. H5 is not a mandatory intermediate step; direct development for the primary mini-game platform is valid when it is more efficient.
+
+See [Game-First and Cross-Platform Development Standard](docs/production-standards/GAME_FIRST_CROSS_PLATFORM.md) for the mandatory detailed policy.
