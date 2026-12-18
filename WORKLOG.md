@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 has been re-scoped after identifying that the merged first implementation used the wrong mechanic. The original directional-slide 2048 implementation is superseded. The drag-and-drop Number Merge gameplay specification is frozen at v1.1; acceptance-test planning is the next gate. No replacement gameplay code has been implemented or verified yet.
+**Stage:** Game 001 drag-and-drop implementation is underway on `feat/game-001-drag-merge`. The old directional-slide implementation has been replaced on the feature branch with a pure TypeScript drag/merge core and a mobile-first DOM grid. Unit and Playwright interaction tests are authored; execution, CI verification and review are still pending.
 
 ## Milestones
 
@@ -13,9 +13,9 @@
 | Research candidate audiences and game opportunities | Complete (initial desk research) | docs/RESEARCH_GAME_001.md |
 | Original directional-slide prototype | Superseded / incorrect mechanic | Existing code and PR #1; not acceptance evidence for the intended game |
 | Freeze drag-and-drop Number Merge rules | Updated | docs/GDD_GAME_001_2048.md v1.1 |
-| Define observable acceptance criteria and Playwright scenarios | Updated | docs/ACCEPTANCE_CRITERIA_GAME_001.md; tests not implemented yet |
-| Implement new game logic and UI | Not started | Must follow frozen specification and acceptance plan |
-| Run unit tests and real-interaction Playwright tests | Not started | CI evidence required |
+| Define observable acceptance criteria and Playwright scenarios | Complete | docs/ACCEPTANCE_CRITERIA_GAME_001.md and implemented Vitest/Playwright suites |
+| Implement new game logic and UI | In progress | Feature branch `feat/game-001-drag-merge`; execution evidence pending |
+| Run unit tests and real-interaction Playwright tests | Pending | GitHub Actions PR checks required |
 | Human playtest and release | Not started | Human observations, verified build and deployment required |
 | Review and generalize production workflow | Not started | Evidence-backed retrospective |
 
@@ -31,13 +31,22 @@
 - Game over requires a full board with no equal-valued pair anywhere.
 - Restart resets the run and preserves best score.
 - Mobile portrait and touch-first interaction are primary requirements; mouse and accessible keyboard support are secondary compatibility/accessibility requirements.
-- Existing Phaser 4.3.0 + TypeScript + Vite stack is retained provisionally; confirm implementation fit before coding.
+- Implementation uses TypeScript + Vite with native DOM/CSS grid cells instead of Phaser Canvas. This is a deliberate fit decision for accessible, testable 4×4 drag interactions; the unused Phaser dependency was removed.
 - Playwright must exercise real rendered UI interactions and assert visible outcomes. A page-load smoke test is insufficient.
 - Keep one GitHub Monorepo and one GitHub Pages portal. Do not create a separate repository for this game.
 
+## Current implementation notes
+
+- The browser UI supports individual tile drag-and-drop, tap/click selection followed by destination selection, and keyboard focus/select/navigate/confirm.
+- Successful moves and merges spawn one tile when a free cell exists; invalid actions do not spawn.
+- Victory is terminal with final score and a New Game action; no Continue control exists.
+- Best score is stored locally; current-run persistence is intentionally omitted.
+- Playwright has desktop Chromium and Pixel 7 mobile-emulation projects, with deterministic development-only fixtures and real UI pointer/keyboard gestures.
+- Known rules reachability issue: with 2/4-only spawning and stop-at-2048, a full board of 16 distinct tiles cannot occur in a valid run. The generic game-over predicate is implemented and tested on a synthetic board; changing this rule would require a separate design decision.
+
 ## Next action
 
-Review/refine the acceptance scenarios against the frozen GDD, then implement the new mechanics and Playwright tests on the dedicated fix branch. Do not merge or publish the old directional-slide implementation as the intended Game 001 experience.
+Run typecheck, Vitest, production build and Playwright through the feature-branch PR checks. Fix any failures before review. Do not merge until the user approves.
 
 ## Update convention
 
