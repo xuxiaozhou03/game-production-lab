@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 has been re-scoped after identifying that the merged first implementation used the wrong mechanic. The original directional-slide 2048 implementation is superseded. The drag-and-drop Number Merge gameplay specification is frozen at v1.1; acceptance-test planning is the next gate. No replacement gameplay code has been implemented or verified yet.
+**Stage:** Game 001 is being rebuilt as a Phaser 4.3.0 canvas game on feat/game-001-phaser-drag-merge. PR #3's DOM/CSS implementation was closed without merging. The frozen drag-and-drop Number Merge rules remain authoritative. Automated verification and real-device playtesting are pending.
 
 ## Milestones
 
@@ -11,34 +11,25 @@
 | Establish lab mission and principles | Complete | README and PROJECT charter |
 | Define reusable game design template | Complete | docs/GAME_DESIGN_TEMPLATE.md |
 | Research candidate audiences and game opportunities | Complete (initial desk research) | docs/RESEARCH_GAME_001.md |
-| Original directional-slide prototype | Superseded / incorrect mechanic | Existing code and PR #1; not acceptance evidence for the intended game |
-| Freeze drag-and-drop Number Merge rules | Updated | docs/GDD_GAME_001_2048.md v1.1 |
-| Define observable acceptance criteria and Playwright scenarios | Updated | docs/ACCEPTANCE_CRITERIA_GAME_001.md; tests not implemented yet |
-| Implement new game logic and UI | Not started | Must follow frozen specification and acceptance plan |
-| Run unit tests and real-interaction Playwright tests | Not started | CI evidence required |
-| Human playtest and release | Not started | Human observations, verified build and deployment required |
-| Review and generalize production workflow | Not started | Evidence-backed retrospective |
+| Freeze drag-and-drop Number Merge rules | Complete | docs/GDD_GAME_001_2048.md v1.1 |
+| Define observable acceptance criteria | Complete | docs/ACCEPTANCE_CRITERIA_GAME_001.md |
+| Inspect repository and current Phaser baseline | Complete | main branch tree and Phaser 4.3.0 dependency inspected |
+| Rebuild shared game core and Phaser H5 runtime | In progress | feat/game-001-phaser-drag-merge |
+| Run unit tests, build and real canvas Playwright tests | Pending | CI evidence required |
+| Real-phone playtest | Pending | Human observations and device checks |
+| WeChat/Douyin implementation | Not started | Platform-specific runtime and official developer-tool tests |
 
 ## Current decisions
 
-- Game 001 is an individual-tile drag-and-drop merge puzzle, not classic directional-slide 2048.
-- Any tile can be dragged to any empty cell or any equal-valued tile anywhere on the board; adjacency is not required.
-- Different-valued occupied destinations, dropping outside the board, and dropping on the source are invalid/no-op.
-- Every successful move or merge spawns one new tile if an empty cell exists; distribution is 90% 2 and 10% 4.
-- A merge doubles the value at the destination, clears the source, and adds the resulting value to score.
-- No chain merge occurs.
-- Reaching 2048 ends the current run and prompts a new game; no continue option.
-- Game over requires a full board with no equal-valued pair anywhere.
-- Restart resets the run and preserves best score.
-- Mobile portrait and touch-first interaction are primary requirements; mouse and accessible keyboard support are secondary compatibility/accessibility requirements.
-- Existing Phaser 4.3.0 + TypeScript + Vite stack is retained provisionally; confirm implementation fit before coding.
-- Playwright must exercise real rendered UI interactions and assert visible outcomes. A page-load smoke test is insufficient.
-- Keep one GitHub Monorepo and one GitHub Pages portal. Do not create a separate repository for this game.
+- Game 001 is an individual-tile drag-and-drop merge puzzle, not directional-slide 2048.
+- H5 uses Phaser 4.3.0 as the game runtime; the canvas is the game surface, not a DOM grid.
+- Game rules are plain TypeScript with no Phaser/browser dependencies.
+- WeChat and Douyin versions will reuse game rules/data where practical but implement their own runtime-specific renderer, input, audio, lifecycle and platform services.
+- Mobile portrait and touch are primary; keyboard is a secondary accessible alternative.
+- Best score persists locally; current run persistence is not required.
+- The full-board/no-equal-pair predicate compares values across the entire board, not only adjacent cells.
+- Reaching 2048 ends the run; there is no Continue action.
 
 ## Next action
 
-Review/refine the acceptance scenarios against the frozen GDD, then implement the new mechanics and Playwright tests on the dedicated fix branch. Do not merge or publish the old directional-slide implementation as the intended Game 001 experience.
-
-## Update convention
-
-When a milestone changes, update its status and link the relevant evidence. Record blockers and the next concrete action. Keep entries factual and concise.
+Complete the Phaser drag/drop slice, run CI and inspect the resulting browser/mobile-emulation evidence. Do not merge or publish before review and explicit approval. Real-phone playtesting remains required.

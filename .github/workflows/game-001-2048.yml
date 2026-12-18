@@ -1,8 +1,8 @@
-name: Game 001 — 2048
+name: Game 001 — Number Merge
 
 on:
   push:
-    branches: [main, 'feat/game-001-2048']
+    branches: [main, 'feat/game-001-2048', 'feat/game-001-phaser-drag-merge']
     paths:
       - 'games/game-001-2048/**'
       - '.github/workflows/game-001-2048.yml'
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: games/game-001-2048
@@ -28,6 +28,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: games/game-001-2048/package-lock.json
       - name: Install dependencies
         run: npm install
       - name: Typecheck
@@ -36,5 +38,7 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
-      - name: Browser smoke tests
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser interaction tests
         run: npm run test:e2e

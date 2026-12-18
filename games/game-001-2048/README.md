@@ -1,21 +1,13 @@
-# Game 001 — Number Merge (2048)
+# Game 001 — Number Merge
 
-A browser-based 4×4 number-merging puzzle built as the first end-to-end production workflow experiment in Game Production Lab.
+A touch-first 4×4 drag-and-drop merge puzzle implemented as a Phaser 4 game, not a DOM grid or classic directional-slide 2048 clone.
 
-## Status
-
-First implementation committed. Automated CI and human playtesting are pending.
-
-## Run locally
-
-Requires Node.js 22 or later.
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
-
-Open the local Vite URL shown in the terminal.
 
 ## Verify
 
@@ -23,26 +15,26 @@ Open the local Vite URL shown in the terminal.
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser smoke tests use Playwright and Chromium.
+Playwright runs canvas interaction tests in desktop Chromium and Pixel 7 mobile emulation. Development-only fixtures use query parameters such as ?fixture=merge and are excluded from production behavior.
 
 ## Controls
 
-- Arrow keys or WASD: move all tiles.
-- Mobile: swipe on the board.
-- Restart: start a fresh board.
-- Continue: keep playing after reaching 2048.
+- Touch or mouse: drag one numbered tile to any empty cell to move it, or onto an equal-valued tile anywhere to merge.
+- Keyboard: use arrow keys to move the cursor, Enter to select/place, and Escape to cancel.
+- Every successful move or merge spawns one tile when an empty cell remains.
+- Reaching 2048 ends the run. Start a new game to play again; there is no Continue action.
 
 ## Architecture
 
-- `src/game/logic.ts`: pure board rules and deterministic move/spawn functions.
-- `src/game/storage.ts`: validated local save and best-score persistence.
-- `src/main.ts`: Phaser rendering, browser input and HUD integration.
-- `src/style.css`: responsive page layout and accessible controls.
-- `tests/`: unit tests and Playwright browser smoke tests.
+- src/game/logic.ts: runtime-independent board state, tile identity, drag/drop rules, spawn, score, victory and game-over predicates.
+- src/game/storage.ts: best-score persistence only.
+- src/main.ts: Phaser scene, canvas rendering, pointer drag, keyboard alternative, animation, HUD and development-only fixtures.
+- src/style.css: full-screen game canvas, safe-area and touch behavior.
+- tests/logic.test.ts: deterministic game-rule tests.
+- tests/e2e/game.spec.ts: Playwright tests that drag tiles through the rendered Phaser canvas.
 
-## Scope boundaries
-
-No account system, ads, payments, online leaderboard, multiplayer, level campaign or copied third-party art/audio. This first version uses procedural tile rendering.
+A future WeChat or Douyin build must implement runtime-specific renderer/input/platform services with that platform's supported APIs while reusing game rules and data where practical.

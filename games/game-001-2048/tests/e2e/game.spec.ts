@@ -1,22 +1,58 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('loads the game and supports keyboard movement and restart', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Number Merge' })).toBeVisible();
-  const canvas = page.locator('#game-board canvas');
-  await expect(canvas).toBeVisible();
+declare global {
+  interface Window {
+    __gameDebug?: {
+      getSnapshot: () => { values: number[][]; score: number; phase: string };
+      getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
+    };
+  }
+}
 
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#score')).toBeVisible();
-  await page.getByRole('button', { name: '重新开始' }).click();
-  await expect(page.locator('#game-message')).toContainText('使用方向键');
+async function dragCell(page: Page, source: [number, number], target: [number, number]): Promise<void> {
+  const metrics = await page.evaluate(() => window.__gameDebug!.getBoardRect());
+  const center = (row: number, col: number) => ({
+    x: metrics.x + metrics.gap + col * (metrics.cell + metrics.gap) + metrics.cell / 2,
+    y: metrics.y + metrics.gap + row * (metrics.cell + metrics.gap) + metrics.cell / 2,
+  });
+  const from = center(source[0], source[1]);
+  const to = center(target[0], target[1]);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+test('renders Phaser canvas and merges a tile through a real pointer drag', async ({ page }) => {
+  await page.goto('/?fixture=merge');
+  await expect(page.locator('#game-root canvas')).toBeVisible();
+  await dragCell(page, [0, 0], [2, 2]);
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[2][2])).toBe(4);
+  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  expect(snapshot.values[0][0]).toBe(0);
+  expect(snapshot.score).toBe(4);
+  expect(snapshot.phase).toBe('playing');
 });
 
-test('fits the game board on a mobile viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
+test('rejects a different-valued destination without spawning', async ({ page }) => {
+  await page.goto('/?fixture=different');
+  await dragCell(page, [0, 0], [2, 2]);
+  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  expect(snapshot.values[0][0]).toBe(2);
+  expect(snapshot.values[2][2]).toBe(4);
+  expect(snapshot.values.flat().filter((value) => value !== 0)).toHaveLength(2);
+  expect(snapshot.score).toBe(0);
+});
+
+test('keeps the game canvas inside a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
-  const board = page.locator('#game-board');
-  await expect(board).toBeVisible();
-  const box = await board.boundingBox();
-  expect(box?.width).toBeLessThanOrEqual(375);
+  await expect(page.locator('#game-root canvas')).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    canvas: document.querySelector('canvas')!.getBoundingClientRect().width,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  }));
+  expect(dimensions.canvas).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.overflow).toBe(false);
 });

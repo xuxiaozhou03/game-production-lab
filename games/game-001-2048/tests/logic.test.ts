@@ -1,75 +1,89 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canMove, createEmptyBoard, hasWon, isValidBoard, moveBoard, spawnTile,
-  type Board, type Direction,
+  attemptDrop, createEmptyBoard, createNewGame, isGameOver, isValidBoard, type GameState,
 } from '../src/game/logic';
 
-const board = (rows: number[][]): Board => rows;
+function stateWith(entries: Array<[number, number, number]>, score = 0): GameState {
+  const board = createEmptyBoard();
+  entries.forEach(([row, col, value], index) => { board[row][col] = { id: 't' + index, value }; });
+  return { board, score, bestScore: score, phase: 'playing', nextTileId: entries.length + 1 };
+}
 
-describe('2048 movement rules', () => {
-  it.each([
-    ['left', [[2, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[4, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]],
-    ['right', [[2, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 4], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]],
-    ['up', [[2, 0, 0, 0], [2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[4, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]],
-    ['down', [[2, 0, 0, 0], [2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [4, 0, 0, 0]]],
-  ] as Array<[Direction, number[][], number[][]]>)('moves %s and merges', (direction, input, expected) => {
-    expect(moveBoard(board(input), direction).board).toEqual(expected);
+describe('drag-and-drop merge rules', () => {
+  it('starts with two tiles and uses 2/4 spawn probabilities', () => {
+    const twos = createNewGame(() => 0.01);
+    expect(twos.board.flat().filter(Boolean)).toHaveLength(2);
+    expect(twos.board.flat().filter(Boolean).every((tile) => tile?.value === 2)).toBe(true);
+    const fours = createNewGame(() => 0.95);
+    expect(fours.board.flat().filter(Boolean).every((tile) => tile?.value === 4)).toBe(true);
   });
 
-  it('does not merge a newly created tile twice in one move', () => {
-    const result = moveBoard(board([
-      [2, 2, 4, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-    ]), 'left');
-    expect(result.board[0]).toEqual([4, 4, 0, 0]);
-    expect(result.scoreGain).toBe(4);
+  it('moves one tile to any empty cell and spawns exactly once', () => {
+    const result = attemptDrop(stateWith([[0, 0, 2]]), [0, 0], [3, 3], () => 0);
+    expect(result.accepted).toBe(true);
+    expect(result.merged).toBe(false);
+    expect(result.state.board[0][0]).toBeNull();
+    expect(result.state.board[3][3]?.value).toBe(2);
+    expect(result.state.board.flat().filter(Boolean)).toHaveLength(2);
+    expect(result.state.score).toBe(0);
   });
 
-  it('does not change board or score for a no-op move', () => {
-    const input = board([
-      [2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0],
-    ]);
-    const result = moveBoard(input, 'left');
-    expect(result.moved).toBe(false);
-    expect(result.scoreGain).toBe(0);
-    expect(result.board).toEqual(input);
+  it('merges equal non-adjacent tiles at the destination and scores the result', () => {
+    const result = attemptDrop(stateWith([[0, 0, 2], [3, 3, 2]]), [0, 0], [3, 3], () => 0);
+    expect(result.accepted).toBe(true);
+    expect(result.merged).toBe(true);
+    expect(result.state.board[0][0]).toBeNull();
+    expect(result.state.board[3][3]?.value).toBe(4);
+    expect(result.state.score).toBe(4);
+    expect(result.state.board.flat().filter(Boolean)).toHaveLength(1);
   });
 
-  it('spawns only into an empty cell and uses 2 or 4', () => {
-    const input = board([
-      [2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0],
-    ]);
-    const result = spawnTile(input, () => 0);
-    expect(result.flat().filter((value) => value !== 0)).toHaveLength(2);
-    expect(result.flat().filter((value) => value === 2)).toHaveLength(2);
-    expect(result[0][0]).toBe(2);
+  it('rejects different values without changing state or spawning', () => {
+    const current = stateWith([[0, 0, 2], [2, 2, 4]]);
+    const result = attemptDrop(current, [0, 0], [2, 2], () => 0);
+    expect(result.accepted).toBe(false);
+    expect(result.state).toBe(current);
+    expect(result.state.board.flat().filter(Boolean)).toHaveLength(2);
   });
 
-  it('spawns a 4 for the upper 10 percent of the value roll', () => {
-    const result = spawnTile(createEmptyBoard(), (() => {
-      const values = [0, 0.95];
-      return () => values.shift() ?? 0;
-    })());
-    expect(result.flat().filter((value) => value === 4)).toHaveLength(1);
+  it('rejects same-cell, empty-source and out-of-bounds drops', () => {
+    const current = stateWith([[0, 0, 2]]);
+    expect(attemptDrop(current, [0, 0], [0, 0]).accepted).toBe(false);
+    expect(attemptDrop(current, [1, 1], [2, 2]).accepted).toBe(false);
+    expect(attemptDrop(current, [0, 0], [4, 0]).accepted).toBe(false);
   });
 
-  it('detects win and blocked boards', () => {
-    expect(hasWon(board([
-      [2, 4, 8, 16], [32, 64, 128, 256],
-      [512, 1024, 2048, 2], [4, 8, 16, 32],
-    ]))).toBe(true);
-    expect(canMove(board([
-      [2, 4, 2, 4], [4, 2, 4, 2],
-      [2, 4, 2, 4], [4, 2, 4, 2],
-    ]))).toBe(false);
-    expect(canMove(createEmptyBoard())).toBe(true);
+  it('wins at 2048 and blocks further actions', () => {
+    const result = attemptDrop(stateWith([[0, 0, 1024], [3, 3, 1024]]), [0, 0], [3, 3], () => 0);
+    expect(result.state.phase).toBe('won');
+    expect(result.state.board[3][3]?.value).toBe(2048);
+    expect(result.state.score).toBe(2048);
+    expect(attemptDrop(result.state, [3, 3], [2, 2]).accepted).toBe(false);
   });
 
-  it('validates a 4x4 board of zeroes and powers of two', () => {
-    expect(isValidBoard(createEmptyBoard())).toBe(true);
-    expect(isValidBoard([[3, 0, 0, 0], ...createEmptyBoard().slice(1)])).toBe(false);
-    expect(isValidBoard([[0, 0, 0]])).toBe(false);
+  it('detects full-board game over across all positions, not adjacent only', () => {
+    const board = createEmptyBoard();
+    let value = 2;
+    for (let row = 0; row < 4; row += 1) for (let col = 0; col < 4; col += 1) {
+      board[row][col] = { id: 'u' + value, value }; value *= 2;
+    }
+    expect(isGameOver(board)).toBe(true);
+  });
+
+  it('keeps a full board playable if any equal pair exists anywhere', () => {
+    const board = createEmptyBoard();
+    let value = 2;
+    for (let row = 0; row < 4; row += 1) for (let col = 0; col < 4; col += 1) {
+      board[row][col] = { id: 'p' + row + '-' + col, value }; value *= 2;
+    }
+    board[3][3] = { id: 'duplicate', value: 2 };
+    expect(isGameOver(board)).toBe(false);
+  });
+
+  it('requires unique stable tile IDs', () => {
+    const board = createEmptyBoard();
+    board[0][0] = { id: 'same', value: 2 };
+    board[0][1] = { id: 'same', value: 4 };
+    expect(isValidBoard(board)).toBe(false);
   });
 });
