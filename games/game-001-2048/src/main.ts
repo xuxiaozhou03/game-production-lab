@@ -35,6 +35,8 @@ class NumberMergeScene extends Phaser.Scene {
   private randomSource: () => number = Math.random;
   private lastInput = 'none';
   private statusText = '拖动数字块：放到空格可移动，放到相同数字可合并。';
+  private audioContext: AudioContext | null = null;
+  private dragTargetMarker: Phaser.GameObjects.Graphics | null = null;
 
   constructor() { super('Gameplay'); }
 
@@ -54,6 +56,26 @@ class NumberMergeScene extends Phaser.Scene {
   }
 
   private onResize(): void { this.renderGame(); }
+
+  private playTone(frequency: number, duration = 0.08): void {
+    try {
+      const AudioCtor = window.AudioContext;
+      if (!AudioCtor) return;
+      this.audioContext ??= new AudioCtor();
+      if (this.audioContext.state === 'suspended') void this.audioContext.resume();
+      const oscillator = this.audioContext.createOscillator();
+      const gain = this.audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+      gain.gain.setValueAtTime(0.0001, this.audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, this.audioContext.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.audioContext.currentTime + duration);
+      oscillator.connect(gain);
+      gain.connect(this.audioContext.destination);
+      oscillator.start();
+      oscillator.stop(this.audioContext.currentTime + duration + 0.02);
+    } catch { /* Audio is optional; gameplay must never depend on it. */ }
+  }
 
   private onGlobalPointerDown(pointer: Phaser.Input.Pointer): void {
     if (this.state.phase !== 'playing' || this.activeDrag) return;
@@ -81,6 +103,7 @@ class NumberMergeScene extends Phaser.Scene {
       pointerId: pointer.id,
     };
     view.setDepth(30).setScale(1.06);
+    this.playTone(520, 0.045);
     this.statusText = '松开放置数字块。';
   }
 
@@ -89,6 +112,18 @@ class NumberMergeScene extends Phaser.Scene {
     const drag = this.activeDrag;
     if (!drag || drag.pointerId !== pointer.id || !pointer.isDown) return;
     drag.view.setPosition(pointer.worldX - drag.offsetX, pointer.worldY - drag.offsetY);
+    const target = this.pointToCell(pointer.worldX, pointer.worldY);
+    this.dragTargetMarker ??= this.add.graphics().setDepth(25);
+    this.dragTargetMarker.clear();
+    if (target) {
+      const tile = this.state.board[target.row][target.col];
+      const sourceTile = this.state.board[drag.source.row][drag.source.col];
+      const valid = !tile || (sourceTile !== null && tile.value === sourceTile.value);
+      const point = this.cellTopLeft(target.row, target.col);
+      this.dragTargetMarker.lineStyle(4, valid ? 0x83f0c5 : 0xff7777, 0.95);
+      this.dragTargetMarker.strokeRoundedRect(point.x - 3, point.y - 3,
+        this.metrics.cell + 6, this.metrics.cell + 6, 14);
+    }
   }
 
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
@@ -96,8 +131,11 @@ class NumberMergeScene extends Phaser.Scene {
     const drag = this.activeDrag;
     if (!drag || drag.pointerId !== pointer.id) return;
     this.activeDrag = null;
+    this.dragTargetMarker?.destroy();
+    this.dragTargetMarker = null;
     const destination = this.pointToCell(pointer.worldX, pointer.worldY);
     if (!destination) {
+      this.playTone(180, 0.11);
       this.returnTile(drag.view, drag.source);
       this.statusText = '放置位置无效，数字块已返回原位。';
       return;
@@ -110,6 +148,7 @@ class NumberMergeScene extends Phaser.Scene {
       this.randomSource,
     );
     if (!result.accepted) {
+      this.playTone(180, 0.11);
       this.returnTile(drag.view, drag.source);
       this.statusText = '只能放到空格或相同数字上。';
       return;
@@ -122,6 +161,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.selectedSource = null;
     this.cursor = destination;
     this.statusText = result.merged ? '合并成功！' : '移动成功！';
+    this.playTone(result.merged ? 760 : 380, result.merged ? 0.16 : 0.07);
     this.renderGame(true, result.merged, destination);
   }
 
@@ -143,6 +183,8 @@ class NumberMergeScene extends Phaser.Scene {
     if (!this.activeDrag) return;
     const drag = this.activeDrag;
     this.activeDrag = null;
+    this.dragTargetMarker?.destroy();
+    this.dragTargetMarker = null;
     this.returnTile(drag.view, drag.source);
   }
 
@@ -235,6 +277,7 @@ class NumberMergeScene extends Phaser.Scene {
 
   private restart = (): void => {
     this.state = createNewGame(Math.random, this.bestScore);
+    this.playTone(440, 0.1);
     this.selectedSource = null;
     this.cursor = { row: 0, col: 0 };
     this.statusText = '新的一局开始了。';
@@ -476,7 +519,7 @@ class PreloadScene extends Phaser.Scene {
       this.progressBar.fillRoundedRect(width * 0.18, height * 0.52, width * 0.64 * value, 9, 5);
       this.progressLabel.setText(Math.round(value * 100) + '%');
     });
-    this.load.once('complete', () => this.scene.start('Menu'));
+    this.load.once('complete', () => this.scene.start(import.meta.env.DEV && new URLSearchParams(window.location.search).has('fixture') ? 'Gameplay' : 'Menu'));
     this.load.on('loaderror', (file: Phaser.Loader.File) => {
       this.progressLabel.setText('资源加载失败：' + file.key);
     });
