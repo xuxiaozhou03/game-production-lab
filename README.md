@@ -1,6 +1,8 @@
 # Game Production Lab
 
-A practical lab for designing, building, testing, and shipping complete small games with a low-cost workflow centered on web ChatGPT, GitHub, and GitHub Actions.
+A practical lab for designing, building, testing, and shipping complete small games with a low-cost workflow centered on ChatGPT, AI-generated assets, code, GitHub, and GitHub Actions.
+
+**Every game in this project is mobile-first.** Phones are the primary product target; portrait orientation and touch interaction are the defaults unless a game's mechanics justify a documented exception.
 
 The goal is not merely to prove that code can produce a playable demo. The goal is to discover repeatable ways to produce games that people genuinely want to play.
 
@@ -11,8 +13,8 @@ Many small games are systems of rules, state, choices, feedback, and progression
 Separate production into three cooperating layers:
 
 1. **Mechanics and rules:** objectives, player actions, state transitions, win/loss conditions, levels, difficulty, scoring, and balancing.
-2. **Presentation assets:** backgrounds, characters, icons, sound, effects, and typography. Prefer procedural graphics and reusable components where sufficient; add external assets only when they materially improve the result.
-3. **Player experience:** controls, responsiveness, pacing, onboarding, feedback, and reward. These are product requirements, not decorative polish.
+2. **Presentation assets:** backgrounds, characters, icons, sound, effects, and typography. Use AI-generated, procedural, and reusable assets where they meet the quality bar.
+3. **Player experience:** mobile-first controls, responsive layout, readability, pacing, onboarding, feedback, accessibility basics, and reward. These are product requirements, not decorative polish.
 
 This separation keeps the core game testable without pretending that visual quality or fun can be solved by code alone.
 
@@ -20,12 +22,29 @@ This separation keeps the core game testable without pretending that visual qual
 
 | Part | Responsibility |
 | --- | --- |
-| Web ChatGPT | Research audiences and comparable games; develop concepts; design mechanics and levels; write specifications and code; inspect failures; propose iterations. |
+| ChatGPT | Research audiences and comparable games; develop concepts; design mechanics and levels; plan art direction; write specifications and code; inspect failures; propose iterations. |
+| AI image generation | Produce characters, scenes, backgrounds, props, icons, UI, and other game-ready visual assets. |
+| Game code and engine | Implement rules, state, rendering, input, animation, levels, scoring, and platform integration. |
 | GitHub | Source of truth for code, design documents, assets, levels, decisions, tests, and project status. |
-| GitHub Actions | Run tests and simulations; validate levels and rules; build, package, publish, and archive playable versions. |
-| Human playtesting | Judge whether the game is understandable, satisfying, memorable, and worth returning to. |
+| GitHub Actions | Run tests and simulations; validate assets and rules; build, package, publish, and archive playable versions. |
+| Human playtesting | Judge whether the game is understandable, satisfying, memorable, and worth returning to on real devices. |
 
 Third-party services and models are optional specialist capabilities, not the foundation. Prefer free, open-source, and low-cost approaches during experiments.
+
+## Mobile-first product standard
+
+All games are designed for phones first.
+
+- **Portrait-first:** use portrait layout by default. Choose landscape only when the gameplay genuinely benefits from it, and record the reason in the game's design document.
+- **Touch-first:** essential gameplay must work naturally with fingers. Do not depend on hover or precision mouse input.
+- **Phone-responsive:** adapt to common screen sizes and aspect ratios; keep essential gameplay and controls visible without horizontal scrolling.
+- **Safe areas:** account for notches, rounded corners, and full-screen safe-area insets.
+- **Thumb-friendly:** make controls readable, reachable, and comfortably tappable.
+- **Performance-aware:** test loading, memory, rendering, and responsiveness on representative mid-range and lower-end phones.
+- **Mobile acceptance first:** test phone layouts and touch interactions before treating desktop compatibility as complete.
+- **Real-device validation:** Playwright mobile emulation supports CI, but does not replace testing on real phones and target mini-game runtimes.
+
+These requirements apply to every game regardless of genre, engine, or release platform. The full mandatory standard is documented in [Mobile-First Production Standard](docs/production-standards/MOBILE_FIRST.md).
 
 ## What good output means
 
@@ -34,6 +53,7 @@ A successful deliverable should be:
 - **Playable:** a complete experience, not a technical proof of concept.
 - **Understandable:** players can learn the goal and controls without unnecessary friction.
 - **Engaging:** the core loop creates meaningful choices, curiosity, challenge, or delight.
+- **Mobile-ready:** the primary phone experience is comfortable, readable, responsive, and reliable.
 - **Verifiable:** important rules and behaviors have repeatable tests.
 - **Reproducible:** the repository can rebuild the same release.
 - **Editable:** mechanics, levels, and assets can be iterated independently.
@@ -41,44 +61,64 @@ A successful deliverable should be:
 
 Automated tests prove specified behavior works. They do not prove a game is fun or commercially viable; those require human feedback and market evidence.
 
-## Initial scope
+## Production workflow
 
-Start with one small, complete browser-based 2D game whose value comes primarily from rules and interaction rather than complex character animation or asset-heavy 3D production.
+1. **Discover:** identify a target audience, player need, comparable games, and a plausible reason this game should exist.
+2. **Choose:** compare concepts against player value, distinctiveness, scope, feasibility, and testability.
+3. **Select platforms and technology:** define phone orientation and distribution targets, then choose the engine based on actual platform support and migration cost.
+4. **Specify:** freeze the core loop, rules, touch controls, mobile layout, performance constraints, and acceptance criteria.
+5. **Create assets:** generate or produce the visual and audio assets needed for the playable experience.
+6. **Prototype and build:** implement the smallest complete playable version, prioritizing the core mobile journey.
+7. **Verify:** automate rules, edge cases, regressions, mobile viewport behavior, and touch interactions.
+8. **Playtest:** observe real players on real phones; record confusion, engagement, defects, and replay intent.
+9. **Adapt and release:** complete the required Web, WeChat, Douyin, or overseas platform work and publish only after target-platform checks.
+10. **Iterate:** improve based on player feedback and release evidence.
 
-The first experiment should have a defined audience and player promise, one distinctive core mechanic, a short complete gameplay loop, a small set of levels or bounded progression, clear feedback, automated rule tests, a browser-playable build, and documented human playtesting.
+## Technology selection
 
-Do not build a general-purpose game engine or production platform before a real game validates the workflow.
+Choose tools according to the game and its target platforms; do not force every game into one engine.
 
-## Suggested technical direction
+| Technology | Typical fit |
+| --- | --- |
+| Cocos Creator | Strong candidate for WeChat and Douyin mini games; verify current runtime and platform support. |
+| Phaser | Mobile Web 2D games and fast browser-playable prototypes. |
+| PixiJS | Lightweight 2D rendering and custom game systems. |
+| HTML5 / JavaScript | Very small mechanics experiments and simple Web games. |
 
-Choose tools according to the game. For an initial browser 2D experiment, JavaScript or TypeScript with Phaser, browser-native APIs, Playwright, and GitHub Actions is a reasonable candidate. Keep the project simple until requirements justify more infrastructure.
+Evaluate touch and pointer input, mobile rendering performance, asset and package limits, platform APIs, persistence, ads, sharing, login, lifecycle, review requirements, and migration cost before committing to a stack.
+
+Web is a useful validation and distribution target, but it is not a mandatory intermediate step. When a game is clearly intended for a domestic mini-game platform and direct Cocos development is more efficient, it may be built for that platform first.
 
 ## Repository map
 
 - `PROJECT.md` — mission, principles, scope, and workflow.
+- `docs/production-standards/` — standards that apply across all games.
 - `docs/` — research, game design documents, decisions, playtest notes, and quality criteria.
 - `games/` — individual game experiments and deliverables.
+- `shared/` — validated reusable assets, components, and utilities.
+- `templates/` — reusable game project starters.
 - `portal/` — unified GitHub Pages game catalogue and publication manifest.
 - `.github/workflows/` — automated checks and Pages deployment workflows.
 - `WORKLOG.md` — concise task status and milestone records.
 
-The Pages portal lists games whose `status` is `published` in `portal/games.json`. The deployment workflow builds Game 001 and assembles the portal plus the game at `/games/2048/`. Add future games to the publication manifest only after their build output and release readiness are verified.
+The Pages portal lists games whose `status` is `published` in `portal/games.json`. Add future games to the publication manifest only after their mobile acceptance criteria, build output, and release readiness are verified.
 
 Repository files are the source of truth; a separate issue-management system is not required.
 
 ## Working principles
 
 1. Start with audience value and player experience, not a technology showcase.
-2. Research before committing; distinguish evidence from assumptions.
-3. Define the smallest complete experience that can test the central hypothesis.
-4. Separate mechanics, assets, and experience so each can be improved deliberately.
-5. Automate deterministic checks; use human judgment where quality is subjective.
-6. Keep scope controlled and record important decisions in repository documents.
+2. **Design every game for mobile first.**
+3. Research before committing; distinguish evidence from assumptions.
+4. Define the smallest complete experience that can test the central hypothesis.
+5. Separate mechanics, assets, and experience so each can be improved deliberately.
+6. Automate deterministic checks; use human judgment where quality is subjective.
 7. Reuse patterns only after experiments demonstrate their value.
-8. Treat failed experiments as evidence and change direction when an approach is structurally mismatched.
+8. Keep scope controlled and record important decisions in repository documents.
+9. Treat failed experiments as evidence and change direction when an approach is structurally mismatched.
 
 ## Current status
 
-**Stage:** Game 001 (2048-style number merge) has a playable implementation and passing automated CI. A unified Pages portal and deployment workflow have been added to the open Draft PR; public deployment and human playtesting are still pending.
+**Stage:** Game 001's original directional-slide implementation was found to use the wrong mechanic and is superseded. Its replacement drag-and-drop Number Merge rules and mobile-first acceptance plan are documented in the open PR #2. The replacement gameplay implementation and its real-interaction mobile tests have not yet been completed or verified.
 
-See [PROJECT.md](PROJECT.md) for the working charter, [Game 001 design](docs/GDD_GAME_001_2048.md) for the first experiment, and [the portal](portal/) for the site entry point.
+See [PROJECT.md](PROJECT.md) for the working charter, [Mobile-First Production Standard](docs/production-standards/MOBILE_FIRST.md) for mandatory cross-game requirements, [Game 001 design](docs/GDD_GAME_001_2048.md) for the first experiment, and [the portal](portal/) for the site entry point.
