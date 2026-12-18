@@ -69,6 +69,18 @@ async function touchDragCell(page: Page, source: [number, number], target: [numb
   expect(probe?.end).toBeGreaterThan(0);
 }
 
+test('shows the arcade title screen before starting a new run', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#game-root canvas')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
+  const viewport = page.viewportSize()!;
+  await page.mouse.click(viewport.width / 2, viewport.height * 0.76);
+  await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
+  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  expect(snapshot.phase).toBe('playing');
+  expect(snapshot.values.flat().filter((value) => value !== 0)).toHaveLength(2);
+});
+
 test('renders Phaser canvas and merges a tile through a real pointer drag', async ({ page }) => {
   await page.goto('/?fixture=merge');
   await expect(page.locator('#game-root canvas')).toBeVisible();
