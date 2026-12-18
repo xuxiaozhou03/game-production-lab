@@ -8,7 +8,7 @@ declare global {
     };
   }
 }
-async function swipe(page: Page, direction: 'left' | 'right' | 'up' | 'down'): Promise<void> {
+async function swipe(page: Page, direction: 'left' | 'right' | 'up' | 'down', touch = false): Promise<void> {
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
   const m = await page.evaluate(() => window.__gameDebug!.getBoardRect());
   const cx = m.x + m.size / 2, cy = m.y + m.size / 2, d = m.size * 0.28;
@@ -18,10 +18,24 @@ async function swipe(page: Page, direction: 'left' | 'right' | 'up' | 'down'): P
   const end = direction === 'left' ? { x: cx - d, y: cy } :
     direction === 'right' ? { x: cx + d, y: cy } :
     direction === 'up' ? { x: cx, y: cy - d } : { x: cx, y: cy + d };
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(end.x, end.y, { steps: 8 });
-  await page.mouse.up();
+  if (touch) {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start.x, y: start.y, radiusX: 8, radiusY: 8, force: 1 }] });
+    for (let i = 1; i <= 8; i += 1) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{
+        x: start.x + (end.x - start.x) * i / 8,
+        y: start.y + (end.y - start.y) * i / 8, radiusX: 8, radiusY: 8, force: 1,
+      }] });
+      await page.waitForTimeout(15);
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+  } else {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
+  }
 }
 test('shows a classic 2048 title screen before starting', async ({ page }, info) => {
   await page.goto('/');
@@ -37,11 +51,11 @@ test('shows a classic 2048 title screen before starting', async ({ page }, info)
   const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
   expect(s.values.flat().filter(Boolean)).toHaveLength(2);
 });
-test('moves and merges tiles through an actual left swipe', async ({ page }) => {
+test('moves and merges tiles through an actual left swipe', async ({ page }, info) => {
   await page.goto('/?fixture=swipe-left');
   await expect(page.locator('canvas')).toBeVisible();
   const before = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  await swipe(page, 'left');
+  await swipe(page, 'left', info.project.name === 'mobile-pixel');
   await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[0][0])).toBe(4);
   const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
   console.log('pointer swipe diagnostics', { before, after: s, metrics: await page.evaluate(() => window.__gameDebug!.getBoardRect()) });
