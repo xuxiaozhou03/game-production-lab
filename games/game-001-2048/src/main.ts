@@ -1,5 +1,5 @@
 import {
-  BOARD_SIZE, applyDrop, boardFromValues, createNewGame, occupiedCount,
+  BOARD_SIZE, applyDrop, boardFromValues, createNewGame,
   type GameState, type Position,
 } from './game/logic';
 import { loadBestScore, saveBestScore } from './game/storage';
@@ -56,7 +56,6 @@ function render(): void {
   boardElement.dataset.status = state.status;
   for (let row = 0; row < BOARD_SIZE; row += 1) {
     for (let col = 0; col < BOARD_SIZE; col += 1) {
-      const position = { row, col };
       const tile = state.board[row][col];
       const cell = document.createElement('div');
       cell.className = 'board-cell';
