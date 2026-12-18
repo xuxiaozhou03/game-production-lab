@@ -16,9 +16,10 @@ const COLORS: Record<number, { fill: number; text: string }> = {
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
 function configureSceneCamera(scene: Phaser.Scene): void {
   // The backing canvas is DPR-sized, but scene coordinates stay in CSS pixels.
-  // Keep Phaser's viewport in backing-buffer pixels. DPR zoom maps CSS-pixel
-  // scene coordinates into that viewport; shrinking the viewport as well clips
-  // the world and makes the mobile board appear incorrectly scaled.
+  // Phaser scenes may be created before the final Scale Manager resize. Set
+  // the camera viewport to the full backing buffer, then apply DPR exactly once
+  // so CSS-pixel scene coordinates map to physical canvas pixels.
+  scene.cameras.main.setViewport(0, 0, scene.scale.width, scene.scale.height);
   scene.cameras.main.setZoom(pixelRatio);
 }
 const gameRoot = document.getElementById('game-root');
