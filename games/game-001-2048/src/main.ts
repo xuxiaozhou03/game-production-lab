@@ -70,16 +70,18 @@ class NumberMergeScene extends Phaser.Scene {
     return x >= m.x && x <= m.x + m.size && y >= m.y && y <= m.y + m.size;
   }
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.state.phase !== 'playing' || !this.pointInsideBoard(pointer.worldX, pointer.worldY)) return;
-    this.pointerStart = { x: pointer.worldX, y: pointer.worldY, id: pointer.id };
+    const x = pointer.x / pixelRatio;
+    const y = pointer.y / pixelRatio;
+    if (this.state.phase !== 'playing' || !this.pointInsideBoard(x, y)) return;
+    this.pointerStart = { x, y, id: pointer.id };
     this.lastInput = 'swipe-start';
   }
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
     const start = this.pointerStart;
     if (!start || start.id !== pointer.id) return;
     this.pointerStart = null;
-    const dx = pointer.worldX - start.x;
-    const dy = pointer.worldY - start.y;
+    const dx = pointer.x / pixelRatio - start.x;
+    const dy = pointer.y / pixelRatio - start.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < Math.max(18, this.metrics.size * 0.045)) {
       this.lastInput = 'tap';
       return;
@@ -331,8 +333,12 @@ class MenuScene extends Phaser.Scene {
       this.add.rectangle(0, 0, width, 60, 0xedc22e, 1).setStrokeStyle(2, 0xffe38a),
       this.add.text(0, 0, '开始游戏', { fontFamily: 'Arial, sans-serif', fontSize: '21px', fontStyle: 'bold', color: '#463d32' }).setOrigin(0.5),
     ]).setSize(width, 60);
-    button.setInteractive(new Phaser.Geom.Rectangle(-width / 2, -30, width, 60), Phaser.Geom.Rectangle.Contains);
-    button.on('pointerdown', () => this.scene.start('Gameplay'));
+    const buttonBounds = new Phaser.Geom.Rectangle((w - width) / 2, h * 0.77 - 30, width, 60);
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const x = pointer.x / pixelRatio;
+      const y = pointer.y / pixelRatio;
+      if (buttonBounds.contains(x, y)) this.scene.start('Gameplay');
+    });
     this.add.text(w / 2, h * 0.86, '滑动操作 · 键盘方向键', {
       fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#a9a196',
     }).setOrigin(0.5);
