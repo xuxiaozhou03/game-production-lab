@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 first implementation committed; CI verification in progress.
+**Stage:** Game 001 playable slice implemented; automated CI passed; human playtest and Web release pending.
 
 ## Milestones
 
@@ -13,8 +13,8 @@
 | Research candidate audiences and game opportunities | Complete (initial desk research) | `docs/RESEARCH_GAME_001.md`; market evidence and limitations recorded |
 | Select first game concept | Complete (engineering experiment) | 2048 selected for bounded scope and deterministic testability; rationale in research note |
 | Write Game 001 design document | Complete | `docs/GDD_GAME_001_2048.md` committed |
-| Create Game 001 project scaffold and first implementation | In progress | `games/game-001-2048/`; core rules, Phaser scene, UI, persistence and test suites committed; CI result pending |
-| Complete, playtest, and release first game | Not started | Release build, automated checks, and human playtest record |
+| Create Game 001 project scaffold and first implementation | Complete | `games/game-001-2048/`; Phaser 4.3.0, TypeScript, Vite, local persistence, unit and browser tests committed |
+| Complete, playtest, and release first game | In progress | Automated checks passed; human playtest, deployment configuration and public release remain |
 | Review and generalize production workflow | Not started | Retrospective with evidence-backed reusable practices |
 
 ## Current decisions
@@ -31,7 +31,7 @@
 
 ## Next action
 
-Review the first CI run, fix any failures, then complete browser playtesting and polish the interaction. Inspect GitHub Pages settings before enabling deployment.
+Run a human playtest on desktop and mobile, record observations, address any usability issues, then verify GitHub Pages configuration and publish a stable Web build.
 
 ## Update convention
 
