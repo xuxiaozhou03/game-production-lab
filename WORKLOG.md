@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** First-game discovery complete; Game 001 selected; implementation not started.
+**Stage:** Game 001 design approved; implementation not started.
 
 ## Milestones
 
@@ -12,7 +12,7 @@
 | Define reusable game design template | Complete | `docs/GAME_DESIGN_TEMPLATE.md` committed |
 | Research candidate audiences and game opportunities | Complete (initial desk research) | `docs/RESEARCH_GAME_001.md`; market evidence and limitations recorded |
 | Select first game concept | Complete (engineering experiment) | 2048 selected for bounded scope and deterministic testability; rationale in research note |
-| Write Game 001 design document | In progress | Completed GDD based on design template |
+| Write Game 001 design document | Complete | `docs/GDD_GAME_001_2048.md` committed |
 | Build first playable slice | Not started | Browser-playable prototype and test results |
 | Complete, playtest, and release first game | Not started | Release build, automated checks, and human playtest record |
 | Review and generalize production workflow | Not started | Retrospective with evidence-backed reusable practices |
@@ -31,7 +31,7 @@
 
 ## Next action
 
-Complete the Game 001 design document, then inspect the repository's current dependency and deployment conventions before creating the game directory and implementation.
+Inspect the repository's current dependency, Node and deployment conventions. Then create the Game 001 project scaffold and implement the pure rules module with unit tests.
 
 ## Update convention
 
