@@ -3,127 +3,119 @@ import { expect, test, type Page } from '@playwright/test';
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; moves: number; statusText: string };
       getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
     };
-    __touchProbe?: { start: number; move: number; end: number; lastX: number; lastY: number };
   }
 }
-
-async function dragCell(page: Page, source: [number, number], target: [number, number]): Promise<void> {
+async function swipe(page: Page, direction: 'left' | 'right' | 'up' | 'down', touch = false): Promise<void> {
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
-  const metrics = await page.evaluate(() => window.__gameDebug!.getBoardRect());
-  const center = (row: number, col: number) => ({
-    x: metrics.x + metrics.gap + col * (metrics.cell + metrics.gap) + metrics.cell / 2,
-    y: metrics.y + metrics.gap + row * (metrics.cell + metrics.gap) + metrics.cell / 2,
-  });
-  const from = center(source[0], source[1]);
-  const to = center(target[0], target[1]);
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 8 });
-  await page.mouse.up();
-}
-
-async function touchDragCell(page: Page, source: [number, number], target: [number, number]): Promise<void> {
-  await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
-  const metrics = await page.evaluate(() => window.__gameDebug!.getBoardRect());
-  const center = (row: number, col: number) => ({
-    x: metrics.x + metrics.gap + col * (metrics.cell + metrics.gap) + metrics.cell / 2,
-    y: metrics.y + metrics.gap + row * (metrics.cell + metrics.gap) + metrics.cell / 2,
-  });
-  const from = center(source[0], source[1]);
-  const to = center(target[0], target[1]);
-  await page.evaluate(() => {
-    window.__touchProbe = { start: 0, move: 0, end: 0, lastX: 0, lastY: 0 };
-    const canvas = document.querySelector('canvas')!;
-    canvas.addEventListener('touchstart', (event) => { window.__touchProbe!.start += 1; window.__touchProbe!.lastX = event.changedTouches[0].clientX; window.__touchProbe!.lastY = event.changedTouches[0].clientY; });
-    canvas.addEventListener('touchmove', (event) => { window.__touchProbe!.move += 1; window.__touchProbe!.lastX = event.changedTouches[0].clientX; window.__touchProbe!.lastY = event.changedTouches[0].clientY; });
-    canvas.addEventListener('touchend', () => { window.__touchProbe!.end += 1; });
-  });
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: from.x, y: from.y, radiusX: 8, radiusY: 8, force: 1 }],
-  });
-  await page.waitForTimeout(40);
-  for (let step = 1; step <= 8; step += 1) {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{
-        x: from.x + (to.x - from.x) * step / 8,
-        y: from.y + (to.y - from.y) * step / 8,
-        radiusX: 8,
-        radiusY: 8,
-        force: 1,
-      }],
-    });
-    await page.waitForTimeout(20);
+  const m = await page.evaluate(() => window.__gameDebug!.getBoardRect());
+  const cx = m.x + m.size / 2, cy = m.y + m.size / 2, d = m.size * 0.28;
+  const start = direction === 'left' ? { x: cx + d, y: cy } :
+    direction === 'right' ? { x: cx - d, y: cy } :
+    direction === 'up' ? { x: cx, y: cy + d } : { x: cx, y: cy - d };
+  const end = direction === 'left' ? { x: cx - d, y: cy } :
+    direction === 'right' ? { x: cx + d, y: cy } :
+    direction === 'up' ? { x: cx, y: cy - d } : { x: cx, y: cy + d };
+  if (touch) {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start.x, y: start.y, radiusX: 8, radiusY: 8, force: 1 }] });
+    for (let i = 1; i <= 8; i += 1) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{
+        x: start.x + (end.x - start.x) * i / 8,
+        y: start.y + (end.y - start.y) * i / 8, radiusX: 8, radiusY: 8, force: 1,
+      }] });
+      await page.waitForTimeout(15);
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+  } else {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
   }
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForTimeout(40);
-  await session.detach();
-  const probe = await page.evaluate(() => window.__touchProbe);
-  expect(probe?.start).toBeGreaterThan(0);
-  expect(probe?.move).toBeGreaterThan(0);
-  expect(probe?.end).toBeGreaterThan(0);
 }
-
-test('shows the arcade title screen before starting a new run', async ({ page }) => {
+test('shows a classic 2048 title screen before starting', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.locator('#game-root canvas')).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
+  const canvasRect = await page.locator('canvas').boundingBox();
   const viewport = page.viewportSize()!;
-  await page.mouse.click(viewport.width / 2, viewport.height * 0.76);
+  const startX = (canvasRect?.x ?? 0) + (canvasRect?.width ?? viewport.width) / 2;
+  const startY = (canvasRect?.y ?? 0) + (canvasRect?.height ?? viewport.height) * 0.77;
+  if (info.project.name === 'mobile-pixel') {
+    await page.touchscreen.tap(startX, startY);
+  } else {
+    await page.mouse.click(startX, startY);
+  }
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
-  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(snapshot.phase).toBe('playing');
-  expect(snapshot.values.flat().filter((value) => value !== 0)).toHaveLength(2);
+  const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  expect(s.values.flat().filter(Boolean)).toHaveLength(2);
 });
-
-test('renders Phaser canvas and merges a tile through a real pointer drag', async ({ page }) => {
-  await page.goto('/?fixture=merge');
-  await expect(page.locator('#game-root canvas')).toBeVisible();
-  await dragCell(page, [0, 0], [2, 2]);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[2][2])).toBe(4);
-  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(snapshot.values[0][0]).toBe(0);
-  expect(snapshot.score).toBe(4);
-  expect(snapshot.phase).toBe('playing');
+test('moves and merges tiles through an actual left swipe', async ({ page }, info) => {
+  await page.goto('/?fixture=swipe-left');
+  await expect(page.locator('canvas')).toBeVisible();
+  const before = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  await swipe(page, 'left', info.project.name === 'mobile-pixel');
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[0][0])).toBe(4);
+  const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  console.log('pointer swipe diagnostics', { before, after: s, metrics: await page.evaluate(() => window.__gameDebug!.getBoardRect()) });
+  expect(s.values[0][1]).toBe(0);
+  expect(s.score).toBe(4);
+  expect(s.moves).toBe(1);
+  expect(s.lastInput).toBe('swipe-left');
 });
-
-test('rejects a different-valued destination without spawning', async ({ page }) => {
-  await page.goto('/?fixture=different');
-  await dragCell(page, [0, 0], [2, 2]);
-  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(snapshot.values[0][0]).toBe(2);
-  expect(snapshot.values[2][2]).toBe(4);
-  expect(snapshot.values.flat().filter((value) => value !== 0)).toHaveLength(2);
-  expect(snapshot.score).toBe(0);
+test('supports all four keyboard directions', async ({ page }) => {
+  for (const [key, direction] of [['ArrowLeft','left'],['ArrowRight','right'],['ArrowUp','up'],['ArrowDown','down']]) {
+    await page.goto('/?fixture=key');
+    await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
+    await page.keyboard.press(key);
+    const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+    expect(s.moves).toBe(1);
+    expect(s.lastInput).toBe('key-' + direction);
+  }
 });
-
-test('keeps the game canvas inside a narrow mobile viewport', async ({ page }) => {
+test('ignores a swipe that cannot move any tile', async ({ page }) => {
+  await page.goto('/?fixture=no-op');
+  const before = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  await page.keyboard.press('ArrowLeft');
+  const after = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  expect(after.moves).toBe(before.moves);
+  expect(after.score).toBe(before.score);
+  expect(after.values).toEqual(before.values);
+  expect(after.statusText).toContain('无法移动');
+});
+test('keeps the board sharp at mobile device pixel ratio and narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/');
-  await expect(page.locator('#game-root canvas')).toBeVisible();
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    canvas: document.querySelector('canvas')!.getBoundingClientRect().width,
-    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  }));
-  expect(dimensions.canvas).toBeLessThanOrEqual(dimensions.viewport);
-  expect(dimensions.overflow).toBe(false);
+  await page.goto('/?fixture=swipe-left');
+  const result = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas')!;
+    const rect = canvas.getBoundingClientRect();
+    return { width: rect.width, pixelWidth: canvas.width, dpr: window.devicePixelRatio,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+  });
+  expect(result.width).toBeLessThanOrEqual(320);
+  expect(result.pixelWidth).toBeGreaterThanOrEqual(Math.round(result.width * Math.min(result.dpr, 3) * 0.9));
+  expect(result.overflow).toBe(false);
 });
-
-test('supports a real touch drag on Pixel 7 emulation', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-pixel');
-  await page.goto('/?fixture=merge');
-  await expect(page.locator('#game-root canvas')).toBeVisible();
-  await touchDragCell(page, [0, 0], [2, 2]);
-  const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  const probe = await page.evaluate(() => window.__touchProbe);
-  console.log('touch diagnostics', { snapshot, probe });
-  expect(snapshot.values[2][2]).toBe(4);
-  expect(snapshot.values[0][0]).toBe(0);
-  expect(snapshot.score).toBe(4);
+test('supports an actual touch swipe on Pixel 7 emulation', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile-pixel');
+  await page.goto('/?fixture=swipe-left');
+  await expect(page.locator('canvas')).toBeVisible();
+  const m = await page.evaluate(() => window.__gameDebug!.getBoardRect());
+  const cx = m.x + m.size / 2, cy = m.y + m.size / 2, d = m.size * 0.28;
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx + d, y: cy, radiusX: 8, radiusY: 8, force: 1 }] });
+  for (let i = 1; i <= 8; i += 1) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + d - 2 * d * i / 8, y: cy, radiusX: 8, radiusY: 8, force: 1 }] });
+    await page.waitForTimeout(15);
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await session.detach();
+  await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[0][0])).toBe(4);
+  const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  expect(s.score).toBe(4);
+  expect(s.lastInput).toBe('swipe-left');
 });

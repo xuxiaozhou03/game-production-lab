@@ -1,6 +1,6 @@
-# Game 001 — Number Merge
+# Game 001 — Classic 2048
 
-A touch-first 4×4 drag-and-drop merge puzzle built as a Phaser 4 arcade-style mini-game, not a DOM grid or classic directional-slide 2048 clone.
+A mobile-first 4×4 classic 2048 puzzle built with Phaser 4, TypeScript and Vite.
 
 ## Run
 
@@ -11,12 +11,22 @@ npm run dev
 
 ## Player flow
 
-1. Boot initializes the Phaser runtime.
-2. Preload loads the local game visuals and displays actual loader progress.
-3. The arcade title screen introduces the merge mechanic and shows the best score.
-4. Start Game enters the full-screen puzzle scene.
+1. Boot initializes Phaser.
+2. Preload prepares local game visuals.
+3. The arcade title screen explains classic directional play and shows the best score.
+4. Start Game enters the board.
 
-The development-only `?fixture=merge` and other fixtures bypass the title screen so automated interaction tests can begin from a deterministic board.
+Development-only fixtures such as `?fixture=swipe-left` bypass the title screen for deterministic browser acceptance tests. Fixtures and the read-only debug bridge are disabled in production.
+
+## Controls and rules
+
+- Touch or mouse: swipe the board up, down, left or right.
+- Keyboard: arrow keys perform the same four directional moves.
+- Tiles slide to the edge. Adjacent equal tiles merge once per swipe; a newly merged tile cannot merge again in that swipe.
+- Every successful swipe spawns one new 2 (90%) or 4 (10%) tile if space remains.
+- A swipe that changes nothing is ignored and does not spawn a tile.
+- Merge score equals the resulting tile value. Best score persists across new games.
+- Reaching 2048 wins. Game over occurs when the board is full and no adjacent equal pair remains.
 
 ## Verify
 
@@ -24,33 +34,27 @@ The development-only `?fixture=merge` and other fixtures bypass the title screen
 npm run typecheck
 npm test
 npm run build
-npx playwright install chromium
+npx playwright install --with-deps chromium
 npm run test:e2e
+# Or run all gates in order:
+npm run test:ci
 ```
 
-Playwright covers the title-to-game flow, canvas interactions in desktop Chromium, narrow mobile layout, and Pixel 7 mobile emulation with a native touch drag.
+CI runs TypeScript typecheck, deterministic gameplay unit tests, production build, and Playwright desktop Chromium + Pixel 7 touch-emulation tests. Pages deployment repeats these gates before publishing.
 
-## Controls
+## Visual and interaction
 
-- Touch or mouse: drag one numbered tile to any empty cell to move it, or onto an equal-valued tile anywhere to merge.
-- Keyboard: use arrow keys to move the cursor, Enter to select/place, and Escape to cancel.
-- Every successful move or merge spawns one tile when an empty cell remains.
-- Reaching 2048 ends the run. Start a new game to play again; there is no Continue action.
-
-## Game feel
-
-- Floating arcade title tiles and a dedicated start screen.
-- Animated spawn pop, drag pickup scale, valid/invalid destination outline, invalid-drop return pulse, and merge ring/particle burst with a floating MERGE callout.
-- Short synthesized pickup, move, merge and invalid-drop tones through Web Audio; audio failure never blocks play.
-- Respects reduced-motion preference for decorative and merge effects.
+- Classic high-contrast 2048 board and tile palette.
+- Phaser canvas backing resolution follows device pixel ratio, capped at 3×.
+- Portrait-first layout, safe-area padding, touch-action suppression and reduced-motion support.
+- Merge, spawn and invalid/no-op feedback with optional synthesized audio.
 
 ## Architecture
 
-- `src/game/logic.ts`: runtime-independent board state, tile identity, drag/drop rules, spawn, score, victory and game-over predicates.
-- `src/game/storage.ts`: best-score persistence only.
-- `src/main.ts`: Phaser Boot, Preload, Menu and Gameplay scenes; canvas rendering, pointer drag, keyboard alternative, animation, audio and development-only fixtures.
-- `src/style.css`: full-screen game canvas, safe-area and touch behavior.
-- `tests/logic.test.ts`: deterministic game-rule tests.
-- `tests/e2e/game.spec.ts`: Playwright tests for scene flow and real canvas interaction.
+- `src/game/logic.ts`: runtime-independent directional movement, merge-once-per-swipe rules, spawn, score, win and game-over predicates.
+- `src/game/storage.ts`: best-score persistence.
+- `src/main.ts`: Phaser Boot, Preload, Menu and Gameplay scenes; swipe/keyboard input, rendering, animation, audio and dev fixtures.
+- `tests/logic.test.ts`: deterministic gameplay-rule tests.
+- `tests/e2e/game.spec.ts`: Playwright player-input tests.
 
-A future WeChat or Douyin build must implement runtime-specific renderer/input/platform services with that platform's supported APIs while reusing game rules and data where practical. The Phaser browser bundle is not claimed to run directly in those runtimes.
+A future WeChat or Douyin build must implement platform-specific renderer/input/lifecycle/audio services using each official runtime. The Phaser browser bundle is not assumed to run directly in those runtimes.

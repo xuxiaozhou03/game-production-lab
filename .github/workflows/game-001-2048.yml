@@ -1,12 +1,13 @@
-name: Game 001 — Number Merge
+name: Game 001 — Classic 2048 Quality Gates
 
 on:
   push:
-    branches: [main, 'feat/game-001-2048', 'feat/game-001-phaser-drag-merge']
+    branches: [main, 'feat/game-001-classic-2048-swipe']
     paths:
       - 'games/game-001-2048/**'
       - '.github/workflows/game-001-2048.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'games/game-001-2048/**'
       - '.github/workflows/game-001-2048.yml'
@@ -15,9 +16,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: game-001-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
+    name: Typecheck, rules, build and browser gameplay
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: games/game-001-2048
@@ -29,14 +36,14 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
-      - name: Typecheck
+        run: npm install --no-audit --no-fund
+      - name: TypeScript typecheck
         run: npm run typecheck
-      - name: Unit tests
+      - name: Gameplay rules unit tests
         run: npm test
       - name: Production build
         run: npm run build
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Browser interaction tests
+      - name: Desktop and mobile browser gameplay tests
         run: npm run test:e2e
