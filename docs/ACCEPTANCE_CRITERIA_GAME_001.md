@@ -26,7 +26,7 @@ The implementation must expose stable UI semantics:
 - Best score: data-testid="best-score".
 - Game status: data-testid="game-status".
 - Restart control: accessible name “New Game” (Chinese UI may use “重新开始”).
-- Win notification: accessible dialog/status with a Continue button.
+- Victory notification: accessible dialog/status showing final score and a New Game button.
 - Game-over notification: accessible dialog/status with a New Game button.
 
 A tile must be discoverable by stable identity and current value. A cell must expose its occupant or be queryable as empty. If Phaser renders in canvas, provide a synchronized accessible DOM interaction/semantic layer for cells and tiles. It must represent the same authoritative game state, not a separate mock.
