@@ -1,0 +1,40 @@
+name: Game 001 — 2048
+
+on:
+  push:
+    branches: [main, 'feat/game-001-2048']
+    paths:
+      - 'games/game-001-2048/**'
+      - '.github/workflows/game-001-2048.yml'
+  pull_request:
+    paths:
+      - 'games/game-001-2048/**'
+      - '.github/workflows/game-001-2048.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: games/game-001-2048
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Browser smoke tests
+        run: npm run test:e2e

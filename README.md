@@ -58,7 +58,11 @@ Choose tools according to the game. For an initial browser 2D experiment, JavaSc
 - `PROJECT.md` — mission, principles, scope, and workflow.
 - `docs/` — research, game design documents, decisions, playtest notes, and quality criteria.
 - `games/` — individual game experiments and deliverables.
-- `worklog/` — concise task status and milestone records.
+- `portal/` — unified GitHub Pages game catalogue and publication manifest.
+- `.github/workflows/` — automated checks and Pages deployment workflows.
+- `WORKLOG.md` — concise task status and milestone records.
+
+The Pages portal lists games whose `status` is `published` in `portal/games.json`. The deployment workflow builds Game 001 and assembles the portal plus the game at `/games/2048/`. Add future games to the publication manifest only after their build output and release readiness are verified.
 
 Repository files are the source of truth; a separate issue-management system is not required.
 
@@ -75,6 +79,6 @@ Repository files are the source of truth; a separate issue-management system is 
 
 ## Current status
 
-**Stage:** Lab established; first game concept not yet selected.
+**Stage:** Game 001 (2048-style number merge) has a playable implementation and passing automated CI. A unified Pages portal and deployment workflow have been added to the open Draft PR; public deployment and human playtesting are still pending.
 
-See [PROJECT.md](PROJECT.md) for the working charter.
+See [PROJECT.md](PROJECT.md) for the working charter, [Game 001 design](docs/GDD_GAME_001_2048.md) for the first experiment, and [the portal](portal/) for the site entry point.
