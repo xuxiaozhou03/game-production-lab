@@ -106,7 +106,7 @@ export function isValidBoard(value: unknown): value is Board {
     Array.isArray(row) &&
     row.length === BOARD_SIZE &&
     row.every((cell) => Number.isSafeInteger(cell) && cell >= 0 &&
-      (cell === 0 || (cell & (cell - 1)) === 0)),
+      (cell === 0 || Number.isInteger(Math.log2(cell)))),
   );
 }
 
