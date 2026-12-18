@@ -16,8 +16,9 @@ const COLORS: Record<number, { fill: number; text: string }> = {
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
 function configureSceneCamera(scene: Phaser.Scene): void {
   // The backing canvas is DPR-sized, but scene coordinates stay in CSS pixels.
-  // Match the camera viewport to those logical coordinates before applying DPR zoom.
-  scene.cameras.main.setViewport(0, 0, scene.scale.width / pixelRatio, scene.scale.height / pixelRatio);
+  // Keep Phaser's viewport in backing-buffer pixels. DPR zoom maps CSS-pixel
+  // scene coordinates into that viewport; shrinking the viewport as well clips
+  // the world and makes the mobile board appear incorrectly scaled.
   scene.cameras.main.setZoom(pixelRatio);
 }
 const gameRoot = document.getElementById('game-root');
@@ -210,6 +211,11 @@ class NumberMergeScene extends Phaser.Scene {
     root.dataset.gameScore = String(this.state.score);
     root.dataset.gameLastInput = this.lastInput;
     root.dataset.gameBoard = JSON.stringify(this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)));
+    root.dataset.gameBoardRect = JSON.stringify({
+      x: this.metrics.x, y: this.metrics.y, size: this.metrics.size,
+      viewportWidth: this.scale.width / pixelRatio,
+      viewportHeight: this.scale.height / pixelRatio,
+    });
   }
   private drawScoreCard(x: number, y: number, label: string, value: number): void {
     const card = this.add.container(x, y);
