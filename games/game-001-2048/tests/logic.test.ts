@@ -19,7 +19,7 @@ describe('drag-and-drop merge rules', () => {
   });
 
   it('moves one tile to any empty cell and spawns exactly once', () => {
-    const result = attemptDrop(stateWith([[0, 0, 2]]), [0, 0], [3, 3], () => 0);
+    const result = attemptDrop(stateWith([[0, 0, 2]]), [0, 0], [3, 3], () => 0.99);
     expect(result.accepted).toBe(true);
     expect(result.merged).toBe(false);
     expect(result.state.board[0][0]).toBeNull();
@@ -29,7 +29,7 @@ describe('drag-and-drop merge rules', () => {
   });
 
   it('merges equal non-adjacent tiles at the destination and scores the result', () => {
-    const result = attemptDrop(stateWith([[0, 0, 2], [3, 3, 2]]), [0, 0], [3, 3], () => 0);
+    const result = attemptDrop(stateWith([[0, 0, 2], [3, 3, 2]]), [0, 0], [3, 3], () => 0.99);
     expect(result.accepted).toBe(true);
     expect(result.merged).toBe(true);
     expect(result.state.board[0][0]).toBeNull();

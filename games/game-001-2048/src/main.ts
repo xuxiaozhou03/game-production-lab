@@ -32,6 +32,7 @@ class NumberMergeScene extends Phaser.Scene {
   private cursor: CellPoint = { row: 0, col: 0 };
   private selectedSource: CellPoint | null = null;
   private reducedMotion = false;
+  private randomSource: () => number = Math.random;
   private statusText = '拖动数字块：放到空格可移动，放到相同数字可合并。';
 
   constructor() { super('NumberMerge'); }
@@ -85,7 +86,7 @@ class NumberMergeScene extends Phaser.Scene {
       return;
     }
 
-    const result = attemptDrop(this.state, [drag.source.row, drag.source.col], [destination.row, destination.col]);
+    const result = attemptDrop(this.state, [drag.source.row, drag.source.col], [destination.row, destination.col], this.randomSource);
     if (!result.accepted) {
       this.returnTile(drag.view, drag.source);
       this.statusText = '只能放到空格或相同数字上。';
@@ -189,6 +190,7 @@ class NumberMergeScene extends Phaser.Scene {
         this.state,
         [this.selectedSource.row, this.selectedSource.col],
         [this.cursor.row, this.cursor.col],
+        this.randomSource,
       );
       this.selectedSource = null;
       if (result.accepted) {
@@ -361,6 +363,7 @@ class NumberMergeScene extends Phaser.Scene {
   private applyDevelopmentFixture(): void {
     const fixture = new URLSearchParams(window.location.search).get('fixture');
     if (!fixture) return;
+    this.randomSource = () => 0.99;
     const board = createEmptyBoard();
     let nextTileId = 1;
     const put = (row: number, col: number, value: number): void => {
