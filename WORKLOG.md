@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 drag-and-drop implementation is underway on `feat/game-001-drag-merge`. The old directional-slide implementation has been replaced on the feature branch with a pure TypeScript drag/merge core and a mobile-first DOM grid. Unit and Playwright interaction tests are authored; execution, CI verification and review are still pending.
+**Stage:** Game 001 drag-and-drop MVP is implemented on `feat/game-001-drag-merge`. The pure TypeScript drag/merge core, mobile-first DOM grid, unit tests, desktop/mobile Playwright interactions and production build have passed GitHub Actions on commit `97d9e2c`. Real-phone human playtesting and final design review remain pending.
 
 ## Milestones
 
@@ -14,8 +14,8 @@
 | Original directional-slide prototype | Superseded / incorrect mechanic | Existing code and PR #1; not acceptance evidence for the intended game |
 | Freeze drag-and-drop Number Merge rules | Updated | docs/GDD_GAME_001_2048.md v1.1 |
 | Define observable acceptance criteria and Playwright scenarios | Complete | docs/ACCEPTANCE_CRITERIA_GAME_001.md and implemented Vitest/Playwright suites |
-| Implement new game logic and UI | In progress | Feature branch `feat/game-001-drag-merge`; execution evidence pending |
-| Run unit tests and real-interaction Playwright tests | Pending | GitHub Actions PR checks required |
+| Implement new game logic and UI | Complete (MVP) | Feature branch `feat/game-001-drag-merge`; PR #3 |
+| Run unit tests and real-interaction Playwright tests | Complete | CI run [50295433138](https://github.com/xuxiaozhou03/game-production-lab/actions/runs/50295433138): typecheck, 17 Vitest tests, build and 16 Playwright desktop/mobile tests passed |
 | Human playtest and release | Not started | Human observations, verified build and deployment required |
 | Review and generalize production workflow | Not started | Evidence-backed retrospective |
 
@@ -46,7 +46,7 @@
 
 ## Next action
 
-Run typecheck, Vitest, production build and Playwright through the feature-branch PR checks. Fix any failures before review. Do not merge until the user approves.
+Conduct real-phone touch playtesting (including small-screen and safe-area checks), review the known game-over reachability issue, and decide whether the frozen rules should remain unchanged. Keep PR #3 as draft until those product checks are reviewed; do not merge without user approval.
 
 ## Update convention
 
