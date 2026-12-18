@@ -15,7 +15,7 @@ interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: 
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; moves: number };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; moves: number; statusText: string };
       getBoardRect: () => BoardMetrics;
     };
   }
@@ -108,6 +108,7 @@ class NumberMergeScene extends Phaser.Scene {
     if (!result.accepted) {
       this.statusText = '这个方向无法移动。';
       this.playTone(180, 0.05);
+      this.renderGame();
       return;
     }
     this.state = result.state;
@@ -228,6 +229,7 @@ class NumberMergeScene extends Phaser.Scene {
       getSnapshot: () => ({
         values: this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)),
         score: this.state.score, phase: this.state.phase, lastInput: this.lastInput, moves: this.moves,
+        statusText: this.statusText,
       }),
       getBoardRect: () => {
         const rect = this.game.canvas.getBoundingClientRect();
