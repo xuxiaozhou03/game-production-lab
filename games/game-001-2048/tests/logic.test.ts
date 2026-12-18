@@ -44,7 +44,7 @@ describe('classic directional 2048 rules', () => {
     expect(result.state.score).toBe(8);
   });
   it('does not spawn or score when a swipe cannot change the board', () => {
-    const current = stateWith([[0, 0, 2], [1, 1, 4]]);
+    const current = stateWith([[0, 0, 2], [1, 0, 4]]);
     const result = attemptMove(current, 'left', noSpawn);
     expect(result.accepted).toBe(false);
     expect(result.state).toBe(current);
