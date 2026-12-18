@@ -12,6 +12,7 @@ const COLORS: Record<number, { fill: number; text: string }> = {
   2048: { fill: 0xedc22e, text: '#ffffff' },
 };
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
+const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
 declare global {
   interface Window {
     __gameDebug?: {
@@ -34,6 +35,7 @@ class NumberMergeScene extends Phaser.Scene {
   constructor() { super('Gameplay'); }
 
   create(): void {
+    this.cameras.main.setZoom(pixelRatio);
     this.bestScore = loadBestScore();
     this.state = createNewGame(Math.random, this.bestScore);
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,8 +130,8 @@ class NumberMergeScene extends Phaser.Scene {
     this.renderGame();
   };
   private renderGame(animate = false, merged = false): void {
-    const width = this.scale.width;
-    const height = this.scale.height;
+    const width = this.scale.width / pixelRatio;
+    const height = this.scale.height / pixelRatio;
     const safeWidth = Math.max(240, width - 28);
     const size = Math.min(safeWidth, Math.max(210, height - 360), 520);
     const gap = Math.max(6, Math.round(size * 0.022));
@@ -232,11 +234,7 @@ class NumberMergeScene extends Phaser.Scene {
         statusText: this.statusText,
       }),
       getBoardRect: () => {
-        const rect = this.game.canvas.getBoundingClientRect();
-        const sx = this.scale.width / rect.width;
-        const sy = this.scale.height / rect.height;
-        return { x: this.metrics.x / sx, y: this.metrics.y / sy,
-          size: this.metrics.size / sx, cell: this.metrics.cell / sx, gap: this.metrics.gap / sx };
+        return { ...this.metrics };
       },
     };
   }
@@ -274,7 +272,8 @@ class BootScene extends Phaser.Scene {
 class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
   preload(): void {
-    const width = this.scale.width, height = this.scale.height;
+    this.cameras.main.setZoom(pixelRatio);
+    const width = this.scale.width / pixelRatio, height = this.scale.height / pixelRatio;
     this.add.rectangle(0, 0, width, height, 0x171b24).setOrigin(0);
     this.add.text(width / 2, height * 0.42, '2048', {
       fontFamily: 'Arial, sans-serif', fontSize: '38px', fontStyle: 'bold', color: '#f5ead8',
@@ -290,7 +289,8 @@ class PreloadScene extends Phaser.Scene {
 class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
   create(): void {
-    const w = this.scale.width, h = this.scale.height;
+    this.cameras.main.setZoom(pixelRatio);
+    const w = this.scale.width / pixelRatio, h = this.scale.height / pixelRatio;
     this.add.rectangle(0, 0, w, h, 0x171b24).setOrigin(0);
     const glow = this.add.image(w / 2, h * 0.34, 'spark').setScale(7).setAlpha(0.18);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -334,7 +334,6 @@ class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
   }
 }
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-root',
