@@ -82,3 +82,12 @@ For every new game:
 ## 8. Exceptions
 
 An exception must be justified by the actual gameplay or distribution requirement, recorded in that game's GDD, and approved before implementation. An exception does not silently change the project-wide default for other games.
+
+
+## 9. Game-first H5 and platform-specific implementation
+
+Mobile-first does not mean building a responsive website. An H5 game must be designed and implemented as a game, using game-oriented rendering, input, state, and feedback systems. Choose a suitable framework (for example Phaser or PixiJS) or a lightweight custom game runtime based on the actual game.
+
+When adapting to WeChat Mini Games, Douyin Mini Games, or other platforms, reuse the game rules, data, art direction, and assets where practical, but implement runtime-dependent features using the target platform's supported APIs and idioms. Do not assume H5 browser code or a browser game engine will run unchanged in a mini-game runtime.
+
+See [Game-First and Cross-Platform Development Standard](GAME_FIRST_CROSS_PLATFORM.md) for the full project-wide requirements.
