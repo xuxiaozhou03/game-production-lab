@@ -142,8 +142,8 @@ class NumberMergeScene extends Phaser.Scene {
       color: this.soundEnabled ? '#f5d77c' : '#aaa39a',
     }).setOrigin(0.5);
     button.add([plate, label]).setSize(48, 48);
-    button.setInteractive(new Phaser.Geom.Circle(24, 24, 24), Phaser.Geom.Circle.Contains);
-    button.on('pointerdown', this.toggleSound);
+    // Hit testing is handled in the scene pointer handler so the full HUD plate
+    // remains tappable across DPR and Phaser scale modes.
   }
   private pointInsideBoard(x: number, y: number): boolean {
     const m = this.metrics;
@@ -152,6 +152,11 @@ class NumberMergeScene extends Phaser.Scene {
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
     const x = pointer.x / pixelRatio;
     const y = pointer.y / pixelRatio;
+    const logicalWidth = this.scale.width / pixelRatio;
+    if (x >= logicalWidth - 58 && x <= logicalWidth - 10 && y >= 14 && y <= 62) {
+      this.toggleSound();
+      return;
+    }
     if (this.state.phase !== 'playing' || !this.pointInsideBoard(x, y)) return;
     this.pointerStart = { x, y, id: pointer.id };
     this.lastInput = 'swipe-start';
