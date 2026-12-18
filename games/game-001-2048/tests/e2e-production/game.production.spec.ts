@@ -6,11 +6,54 @@ const readNumber = async (page: Page, key: 'gameMoves' | 'gameScore') =>
 const readBoard = async (page: Page): Promise<number[][]> =>
   JSON.parse((await root(page).getAttribute('data-game-board')) ?? '[]') as number[][];
 
+async function expectMobileCanvasPixels(page: Page): Promise<void> {
+  const canvas = page.locator('#game-root canvas');
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }));
+  const screenshot = await canvas.screenshot();
+  const report = await page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + base64;
+    await image.decode();
+    const sample = document.createElement('canvas');
+    sample.width = image.width;
+    sample.height = image.height;
+    const context = sample.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Unable to inspect mobile game pixels.');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+    const colors = new Set<string>();
+    let visiblePixels = 0;
+    for (let y = 0; y < sample.height; y += 3) {
+      for (let x = 0; x < sample.width; x += 3) {
+        const offset = (y * sample.width + x) * 4;
+        const r = pixels[offset], g = pixels[offset + 1], b = pixels[offset + 2], a = pixels[offset + 3];
+        colors.add([r >> 3, g >> 3, b >> 3].join(','));
+        if (a > 200 && (Math.abs(r - 23) + Math.abs(g - 27) + Math.abs(b - 36) > 28)) visiblePixels += 1;
+      }
+    }
+    return { width: image.width, height: image.height, colors: colors.size, visiblePixels };
+  }, screenshot.toString('base64'));
+  const renderer = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return { twoD: Boolean(target.getContext('2d')), width: target.width, height: target.height };
+  });
+  console.log('local mobile production canvas pixels', { report, renderer });
+  expect(renderer.twoD, 'mobile production preview must use the Canvas 2D renderer').toBe(true);
+  expect(report.colors, 'mobile production preview must contain game colors').toBeGreaterThan(35);
+  expect(report.visiblePixels, 'mobile production preview must contain visible game artwork').toBeGreaterThan(500);
+}
+
 async function startGame(page: Page): Promise<void> {
   await page.goto('./');
   await expect(page.locator('#game-root canvas')).toBeVisible();
   await expect(root(page)).toHaveAttribute('data-game-ready', 'true');
   await expect(root(page)).toHaveAttribute('data-game-screen', 'menu');
+  if (page.context().browser()?.browserType().name() === 'chromium'
+    && await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)) {
+    await expectMobileCanvasPixels(page);
+  }
   const canvas = await page.locator('#game-root canvas').boundingBox();
   expect(canvas).not.toBeNull();
   await page.mouse.click(canvas!.x + canvas!.width / 2, canvas!.y + canvas!.height * 0.77);
