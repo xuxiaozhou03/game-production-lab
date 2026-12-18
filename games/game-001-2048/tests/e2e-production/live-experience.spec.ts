@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-const productionUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'https://xuxiaozhou03.github.io/game-production-lab/games/2048/';
+const productionUrl = 'https://xuxiaozhou03.github.io/game-production-lab/games/2048/';
 const root = (page: Page) => page.locator('#game-root');
 const readBoard = async (page: Page): Promise<number[][]> =>
   JSON.parse((await root(page).getAttribute('data-game-board')) ?? '[]') as number[][];
