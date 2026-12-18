@@ -300,7 +300,6 @@ class BootScene extends Phaser.Scene {
 class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
   preload(): void {
-    this.cameras.main.setZoom(pixelRatio);
     const width = this.scale.width, height = this.scale.height;
     this.add.rectangle(0, 0, width, height, 0x171b24).setOrigin(0);
     this.add.text(width / 2, height * 0.42, '2048', {
@@ -317,7 +316,6 @@ class PreloadScene extends Phaser.Scene {
 class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
   create(): void {
-    this.cameras.main.setZoom(pixelRatio);
     const w = this.scale.width, h = this.scale.height;
     const root = document.getElementById('game-root');
     if (root) { root.dataset.gameReady = 'true'; root.dataset.gameScreen = 'menu'; }
