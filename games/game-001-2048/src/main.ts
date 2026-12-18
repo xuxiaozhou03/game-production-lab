@@ -25,6 +25,7 @@ let state: GameState = { ...createNewGame(), bestScore };
 let selected: Position | null = null;
 let pointerStart: { id: number; x: number; y: number; source: Position } | null = null;
 let pointerMoved = false;
+let randomSource: () => number = Math.random;
 let suppressClickUntil = 0;
 
 function positionFromElement(element: Element | null): Position | null {
@@ -112,7 +113,7 @@ function render(): void {
 }
 
 function attemptDrop(source: Position, destination: Position): void {
-  const result = applyDrop(state, source, destination);
+  const result = applyDrop(state, source, destination, randomSource);
   selected = null;
   if (!result.moved) {
     const messages: Record<string, string> = {
@@ -179,7 +180,7 @@ boardElement.addEventListener('pointerdown', (event: PointerEvent) => {
   pointerMoved = false;
   cellAt(source)?.classList.add('is-dragging');
 });
-boardElement.addEventListener('pointermove', (event: PointerEvent) => {
+document.addEventListener('pointermove', (event: PointerEvent) => {
   if (!pointerStart || pointerStart.id !== event.pointerId) return;
   const distance = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y);
   if (distance > 8) pointerMoved = true;
@@ -279,6 +280,7 @@ if (devMode) {
   };
   const selectedFixture = fixture ? fixtures[fixture] : undefined;
   if (selectedFixture) {
+    randomSource = () => 0.2;
     state = {
       board: boardFromValues(selectedFixture.values),
       score: selectedFixture.score ?? 0,
