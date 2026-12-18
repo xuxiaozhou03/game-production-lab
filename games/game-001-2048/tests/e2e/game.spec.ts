@@ -79,6 +79,7 @@ test('supports all four keyboard directions', async ({ page }) => {
 });
 test('ignores a swipe that cannot move any tile', async ({ page }) => {
   await page.goto('/?fixture=no-op');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
   const before = await page.evaluate(() => window.__gameDebug!.getSnapshot());
   await page.keyboard.press('ArrowLeft');
   const after = await page.evaluate(() => window.__gameDebug!.getSnapshot());
