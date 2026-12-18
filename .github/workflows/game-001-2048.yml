@@ -25,6 +25,7 @@ jobs:
     name: Typecheck, rules, build and browser gameplay
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: games/game-001-2048
