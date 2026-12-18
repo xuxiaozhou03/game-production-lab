@@ -51,6 +51,64 @@ function setMessage(message: string): void {
   messageElement.textContent = message;
 }
 
+function animateSuccessfulDrop(
+  source: Position,
+  destination: Position,
+  merged: boolean,
+  previousSourceId: string,
+  previousIds: Set<string>,
+  gainedScore: number,
+): void {
+  const destinationCell = cellAt(destination);
+  const destinationTile = destinationCell?.querySelector<HTMLElement>('.tile');
+  if (!destinationCell || !destinationTile) return;
+
+  const sourceCell = cellAt(source);
+  const sourceRect = sourceCell?.getBoundingClientRect();
+  const targetRect = destinationCell.getBoundingClientRect();
+  if (sourceRect) {
+    const dx = sourceRect.left - targetRect.left;
+    const dy = sourceRect.top - targetRect.top;
+    destinationTile.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(.92)` },
+        { transform: 'translate(0, 0) scale(1)' },
+      ],
+      { duration: merged ? 260 : 220, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    );
+  }
+
+  if (merged) {
+    destinationTile.classList.add('tile-merge');
+    const burst = document.createElement('span');
+    burst.className = 'merge-burst';
+    burst.setAttribute('aria-hidden', 'true');
+    destinationCell.append(burst);
+    burst.addEventListener('animationend', () => burst.remove(), { once: true });
+    if ('vibrate' in navigator) navigator.vibrate?.(18);
+  }
+
+  const spawnedTile = [...boardElement.querySelectorAll<HTMLElement>('.tile')]
+    .find((tile) => !previousIds.has(tile.dataset.tileId ?? '') &&
+      tile.dataset.tileId !== destinationTile.dataset.tileId &&
+      tile.dataset.tileId !== previousSourceId);
+  if (spawnedTile) spawnedTile.classList.add('tile-spawn');
+
+  if (gainedScore > 0) {
+    scoreElement.classList.remove('score-pop');
+    void scoreElement.offsetWidth;
+    scoreElement.classList.add('score-pop');
+    const rect = destinationCell.getBoundingClientRect();
+    const float = document.createElement('div');
+    float.className = 'score-float';
+    float.textContent = `+${gainedScore}`;
+    float.style.left = `${rect.left + rect.width / 2}px`;
+    float.style.top = `${rect.top + rect.height / 2}px`;
+    document.body.append(float);
+    float.addEventListener('animationend', () => float.remove(), { once: true });
+  }
+}
+
 function render(): void {
   boardElement.innerHTML = '';
   const nextTileIds = new Set<string>();
@@ -103,14 +161,17 @@ function render(): void {
     endTitle.textContent = '恭喜达成 2048！';
     endCopy.textContent = `本局最终得分：${state.score}`;
     endDialog.hidden = false;
+    endDialog.classList.add('is-win');
     setMessage('已达成 2048！本局结束，请开始新游戏。');
   } else if (state.status === 'gameover') {
     endTitle.textContent = '游戏结束';
     endCopy.textContent = `棋盘已满，没有可合并的数字。本局得分：${state.score}`;
     endDialog.hidden = false;
+    endDialog.classList.remove('is-win');
     setMessage('没有可合并的数字，请重新开始。');
   } else {
     endDialog.hidden = true;
+    endDialog.classList.remove('is-win');
   }
   const accessible = document.querySelector<HTMLElement>('#accessible-board');
   if (accessible) {
@@ -121,6 +182,11 @@ function render(): void {
 }
 
 function attemptDrop(source: Position, destination: Position): void {
+  const previousBoard = state.board;
+  const previousSourceId = previousBoard[source.row][source.col]?.id ?? '';
+  const previousIds = new Set(previousBoard.flatMap((row) => row
+    .filter((tile) => tile !== null)
+    .map((tile) => tile.id)));
   const result = applyDrop(state, source, destination, randomSource);
   selected = null;
   if (!result.moved) {
@@ -138,9 +204,13 @@ function attemptDrop(source: Position, destination: Position): void {
   state = result.state;
   if (state.bestScore > bestScore) saveBestScore(state.bestScore);
   render();
+  const gainedScore = result.merged
+    ? state.board[destination.row][destination.col]?.value ?? 0
+    : 0;
+  animateSuccessfulDrop(source, destination, result.merged, previousSourceId, previousIds, gainedScore);
   if (state.status === 'won' || state.status === 'gameover') return;
   if (result.merged) {
-    setMessage(`合并成功！得分 +${result.state.board[destination.row][destination.col]?.value ?? 0}`);
+    setMessage(`合并成功！得分 +${gainedScore}`);
   } else {
     setMessage('移动成功！');
   }
