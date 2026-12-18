@@ -237,7 +237,7 @@ class NumberMergeScene extends Phaser.Scene {
         const rect = this.game.canvas.getBoundingClientRect();
         const sx = pixelRatio * rect.width / this.scale.width;
         const sy = pixelRatio * rect.height / this.scale.height;
-        return { x: this.metrics.x * sx, y: this.metrics.y * sy,
+        return { x: rect.left + this.metrics.x * sx, y: rect.top + this.metrics.y * sy,
           size: this.metrics.size * sx, cell: this.metrics.cell * sx, gap: this.metrics.gap * sx };
       },
     };
