@@ -71,8 +71,8 @@ function animateSuccessfulDrop(
     const dy = sourceRect.top - targetRect.top;
     destinationTile.animate(
       [
-        { transform: `translate(${dx}px, ${dy}px) scale(.92)` },
-        { transform: 'translate(0, 0) scale(1)' },
+        { translate: `${dx}px ${dy}px`, scale: '.92' },
+        { translate: '0 0', scale: '1' },
       ],
       { duration: merged ? 260 : 220, easing: 'cubic-bezier(.2,.8,.2,1)' },
     );
