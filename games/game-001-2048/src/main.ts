@@ -333,5 +333,6 @@ new Phaser.Game({
   scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   input: { touch: true, activePointers: 1 },
-  render: { antialias: true, pixelArt: false, roundPixels: true, resolution: Math.min(window.devicePixelRatio || 1, 3) },
+  render: { antialias: true, pixelArt: false, roundPixels: true },
+  resolution: Math.min(window.devicePixelRatio || 1, 3),
 });
