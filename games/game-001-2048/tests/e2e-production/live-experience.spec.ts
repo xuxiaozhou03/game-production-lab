@@ -45,11 +45,14 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
   }));
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
-  // Phaser 4.3 has no GameConfig resolution option; keep its backing store in logical pixels.
-  expect(canvasSize.width).toBeGreaterThan(200);
-  expect(canvasSize.height).toBeGreaterThan(300);
-  expect(canvasSize.width).toBeLessThanOrEqual(Math.ceil(bounds!.width * 1.1));
-  expect(canvasSize.height).toBeLessThanOrEqual(Math.ceil(bounds!.height * 1.1));
+  // Phaser's backing store is device-pixel sized; the CSS box remains viewport-sized.
+  const expectedDpr = Math.min(await page.evaluate(() => window.devicePixelRatio || 1), 3);
+  expect(bounds!.width).toBeGreaterThan(200);
+  expect(bounds!.height).toBeGreaterThan(300);
+  expect(canvasSize.width).toBeGreaterThanOrEqual(Math.floor(bounds!.width * expectedDpr * 0.9));
+  expect(canvasSize.width).toBeLessThanOrEqual(Math.ceil(bounds!.width * expectedDpr * 1.1));
+  expect(canvasSize.height).toBeGreaterThanOrEqual(Math.floor(bounds!.height * expectedDpr * 0.9));
+  expect(canvasSize.height).toBeLessThanOrEqual(Math.ceil(bounds!.height * expectedDpr * 1.1));
   expect(pixelReport.colors, 'mobile canvas must contain rendered game colors, not a uniform blank frame').toBeGreaterThan(35);
   expect(pixelReport.visiblePixels, 'mobile canvas must contain visible game artwork').toBeGreaterThan(500);
 }
