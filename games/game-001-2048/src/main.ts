@@ -229,7 +229,13 @@ class NumberMergeScene extends Phaser.Scene {
         values: this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)),
         score: this.state.score, phase: this.state.phase, lastInput: this.lastInput, moves: this.moves,
       }),
-      getBoardRect: () => ({ ...this.metrics }),
+      getBoardRect: () => {
+        const rect = this.game.canvas.getBoundingClientRect();
+        const sx = this.scale.width / rect.width;
+        const sy = this.scale.height / rect.height;
+        return { x: this.metrics.x / sx, y: this.metrics.y / sy,
+          size: this.metrics.size / sx, cell: this.metrics.cell / sx, gap: this.metrics.gap / sx };
+      },
     };
   }
   private applyDevelopmentFixture(): void {
@@ -326,13 +332,24 @@ class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
   }
 }
-new Phaser.Game({
+const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-root',
   backgroundColor: '#171b24',
   scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+  scale: {
+    mode: Phaser.Scale.FIT,
+    width: Math.round(window.innerWidth * pixelRatio),
+    height: Math.round(window.innerHeight * pixelRatio),
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
   input: { touch: true, activePointers: 1 },
   render: { antialias: true, pixelArt: false, roundPixels: true },
-  resolution: Math.min(window.devicePixelRatio || 1, 3),
+});
+window.addEventListener('resize', () => {
+  game.scale.setGameSize(
+    Math.round(window.innerWidth * pixelRatio),
+    Math.round(window.innerHeight * pixelRatio),
+  );
 });
