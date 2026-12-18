@@ -35,6 +35,21 @@
 - Playwright must exercise real rendered UI interactions and assert visible outcomes. A page-load smoke test is insufficient.
 - Keep one GitHub Monorepo and one GitHub Pages portal. Do not create a separate repository for this game.
 
+## Visual feedback iteration — 2026-12-18
+
+Following the first playable MVP review, the UI was upgraded from minimal tile-pop feedback to a more expressive arcade presentation:
+
+- Added FLIP-style tile travel using the Web Animations API after a successful drop.
+- Added a springy merge scale/glow burst and optional short haptic feedback where supported.
+- Added a distinct pop-in for newly spawned tiles.
+- Added score-card pulse and floating +value reward at the merge destination.
+- Added a dedicated victory-card entrance animation.
+- Reworked the visual theme to a higher-contrast dark arcade palette with value-specific tile gradients.
+- Preserved `prefers-reduced-motion` support.
+- Added Playwright assertions for merge, spawn, score and victory feedback classes.
+
+The visual iteration is committed on the feature branch. CI is running for the latest commits; these new checks are not yet reported as passed.
+
 ## Current implementation notes
 
 - The browser UI supports individual tile drag-and-drop, tap/click selection followed by destination selection, and keyboard focus/select/navigate/confirm.
