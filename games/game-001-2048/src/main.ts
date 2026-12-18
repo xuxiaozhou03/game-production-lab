@@ -175,11 +175,22 @@ class NumberMergeScene extends Phaser.Scene {
     if (this.state.phase !== 'playing') this.drawEndOverlay(width, height);
     else this.addButton('重新开始', width / 2, height - 42, 148, this.restart);
     if (import.meta.env.DEV) this.installDebugBridge();
+    this.publishGameState();
     if (merged && !this.reducedMotion) {
       const pulse = this.add.circle(width / 2, boardY + size / 2, size * 0.15, 0xffffff, 0)
         .setStrokeStyle(4, 0xffe28a, 0.8).setDepth(20);
       this.tweens.add({ targets: pulse, scale: 2.4, alpha: 0, duration: 260, onComplete: () => pulse.destroy() });
     }
+  }
+  private publishGameState(): void {
+    const root = document.getElementById('game-root');
+    if (!root) return;
+    root.dataset.gameReady = 'true';
+    root.dataset.gameScreen = this.state.phase;
+    root.dataset.gameMoves = String(this.moves);
+    root.dataset.gameScore = String(this.state.score);
+    root.dataset.gameLastInput = this.lastInput;
+    root.dataset.gameBoard = JSON.stringify(this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)));
   }
   private drawScoreCard(x: number, y: number, label: string, value: number): void {
     const card = this.add.container(x, y);
@@ -297,6 +308,8 @@ class MenuScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setZoom(pixelRatio);
     const w = this.scale.width / pixelRatio, h = this.scale.height / pixelRatio;
+    const root = document.getElementById('game-root');
+    if (root) { root.dataset.gameReady = 'true'; root.dataset.gameScreen = 'menu'; }
     this.add.rectangle(0, 0, w, h, 0x171b24).setOrigin(0);
     const glow = this.add.image(w / 2, h * 0.34, 'spark').setScale(7).setAlpha(0.18);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
