@@ -77,6 +77,20 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
   expect(pixelReport.visiblePixels, 'mobile canvas must contain visible game artwork').toBeGreaterThan(500);
 }
 
+async function expectMobileBoardLayout(page: Page): Promise<void> {
+  const layout = JSON.parse((await root(page).getAttribute('data-game-board-rect')) ?? 'null') as
+    { x: number; y: number; size: number; viewportWidth: number; viewportHeight: number } | null;
+  expect(layout, 'mobile game must publish its logical board layout').not.toBeNull();
+  const viewport = page.viewportSize()!;
+  expect(layout!.viewportWidth).toBeGreaterThan(300);
+  expect(layout!.viewportWidth).toBeLessThanOrEqual(viewport.width + 2);
+  expect(layout!.size).toBeGreaterThan(layout!.viewportWidth * 0.85);
+  expect(layout!.size).toBeLessThan(layout!.viewportWidth);
+  expect(Math.abs(layout!.x + layout!.size / 2 - layout!.viewportWidth / 2)).toBeLessThan(1);
+  expect(layout!.y).toBeGreaterThan(80);
+  expect(layout!.y + layout!.size).toBeLessThan(layout!.viewportHeight - 80);
+}
+
 async function openProductionGame(page: Page, testInfo: TestInfo): Promise<void> {
   await page.goto(productionUrl, { waitUntil: 'networkidle' });
   await expect(page).toHaveTitle(/2048/);
@@ -105,6 +119,7 @@ async function openProductionGame(page: Page, testInfo: TestInfo): Promise<void>
 
   await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height * 0.77);
   await expect(root(page)).toHaveAttribute('data-game-screen', 'playing');
+  if (testInfo.project.name === 'mobile-pixel') await expectMobileBoardLayout(page);
   const board = await readBoard(page);
   expect(board).toHaveLength(4);
   expect(board.every((row) => row.length === 4)).toBe(true);
