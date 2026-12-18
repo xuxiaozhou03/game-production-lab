@@ -1,7 +1,7 @@
 {
   "name": "game-001-2048",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -10,9 +10,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
-  },
-  "dependencies": {
-    "phaser": "4.3.0"
   },
   "devDependencies": {
     "@playwright/test": "1.55.0",
