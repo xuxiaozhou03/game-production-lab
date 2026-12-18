@@ -18,7 +18,7 @@ interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: 
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number; touchEnabled: boolean };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number };
       getBoardRect: () => BoardMetrics;
     };
   }
@@ -366,7 +366,6 @@ class NumberMergeScene extends Phaser.Scene {
         phase: this.state.phase,
         lastInput: this.lastInput,
         pointersTotal: this.input.manager.pointersTotal,
-        touchEnabled: this.input.touch?.enabled ?? false,
       }),
       getBoardRect: () => ({ ...this.metrics }),
     };

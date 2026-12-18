@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number; touchEnabled: boolean };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number };
       getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
     };
     __touchProbe?: { start: number; move: number; end: number; lastX: number; lastY: number };
