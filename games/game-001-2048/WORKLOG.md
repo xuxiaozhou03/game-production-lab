@@ -4,7 +4,7 @@
 
 **Branch:** `feat/game-001-classic-2048-swipe`  
 **Base:** main at `7d7c3b4ff39f2eef3e883848f2552219723b71e1`  
-**Status:** implementation committed to feature branch; awaiting PR CI evidence.
+**Status:** merged to main through [PR #6](https://github.com/xuxiaozhou03/game-production-lab/pull/6). Merge commit: `7298b38abd12e1804dd07d7bd24fb45cfe59106f`.
 
 ## Versioned gameplay decision v1.2
 
@@ -43,4 +43,11 @@ The active game is traditional 2048, replacing the previous arbitrary tile drag-
 
 ## Verification status
 
-No local test result is claimed from the GitHub file-editing session. The authoritative results are the feature-branch GitHub Actions checks linked from the PR. Real-device testing is still pending.
+- PR quality-gate run: [50326059632](https://github.com/xuxiaozhou03/game-production-lab/actions/runs/50326059632) — success.
+- PR Pages build gate: [50326059609](https://github.com/xuxiaozhou03/game-production-lab/actions/runs/50326059609) — success.
+- TypeScript typecheck — passed.
+- Vitest — 15/15 tests passed.
+- Production build — passed.
+- Playwright — 11 passed, 1 intentionally skipped (desktop project skips the Pixel-only touch test); both desktop Chromium and Pixel 7 emulation projects passed their applicable cases.
+- Main-branch quality and Pages deployment workflows were triggered by merge commit `7298b38abd12e1804dd07d7bd24fb45cfe59106f`; see their run records for final release status.
+- Physical iOS/Android device testing remains pending; Pixel 7 is emulation, not a real-device claim.
