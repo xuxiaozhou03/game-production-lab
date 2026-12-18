@@ -21,8 +21,8 @@ function getGameSize(): { width: number; height: number } {
   const height = bounds.height || gameRoot!.clientHeight || document.documentElement.clientHeight
     || window.visualViewport?.height || 1;
   return {
-    width: Math.max(1, Math.round(width * pixelRatio)),
-    height: Math.max(1, Math.round(height * pixelRatio)),
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
   };
 }
 declare global {
@@ -47,7 +47,6 @@ class NumberMergeScene extends Phaser.Scene {
   constructor() { super('Gameplay'); }
 
   create(): void {
-    this.cameras.main.setZoom(pixelRatio);
     this.bestScore = loadBestScore();
     this.state = createNewGame(Math.random, this.bestScore);
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,8 +81,8 @@ class NumberMergeScene extends Phaser.Scene {
     return x >= m.x && x <= m.x + m.size && y >= m.y && y <= m.y + m.size;
   }
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    const x = pointer.x / pixelRatio;
-    const y = pointer.y / pixelRatio;
+    const x = pointer.x;
+    const y = pointer.y;
     if (this.state.phase !== 'playing' || !this.pointInsideBoard(x, y)) return;
     this.pointerStart = { x, y, id: pointer.id };
     this.lastInput = 'swipe-start';
@@ -92,8 +91,8 @@ class NumberMergeScene extends Phaser.Scene {
     const start = this.pointerStart;
     if (!start || start.id !== pointer.id) return;
     this.pointerStart = null;
-    const dx = pointer.x / pixelRatio - start.x;
-    const dy = pointer.y / pixelRatio - start.y;
+    const dx = pointer.x - start.x;
+    const dy = pointer.y - start.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < Math.max(18, this.metrics.size * 0.045)) {
       this.lastInput = 'tap';
       return;
@@ -144,8 +143,8 @@ class NumberMergeScene extends Phaser.Scene {
     this.renderGame();
   };
   private renderGame(animate = false, merged = false): void {
-    const width = this.scale.width / pixelRatio;
-    const height = this.scale.height / pixelRatio;
+    const width = this.scale.width;
+    const height = this.scale.height;
     const safeWidth = Math.max(240, width - 28);
     const size = Math.min(safeWidth, Math.max(210, height - 360), 520);
     const gap = Math.max(6, Math.round(size * 0.022));
@@ -260,8 +259,8 @@ class NumberMergeScene extends Phaser.Scene {
       }),
       getBoardRect: () => {
         const rect = this.game.canvas.getBoundingClientRect();
-        const sx = pixelRatio * rect.width / this.scale.width;
-        const sy = pixelRatio * rect.height / this.scale.height;
+        const sx = rect.width / this.scale.width;
+        const sy = rect.height / this.scale.height;
         return { x: rect.left + this.metrics.x * sx, y: rect.top + this.metrics.y * sy,
           size: this.metrics.size * sx, cell: this.metrics.cell * sx, gap: this.metrics.gap * sx };
       },
@@ -302,7 +301,7 @@ class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
   preload(): void {
     this.cameras.main.setZoom(pixelRatio);
-    const width = this.scale.width / pixelRatio, height = this.scale.height / pixelRatio;
+    const width = this.scale.width, height = this.scale.height;
     this.add.rectangle(0, 0, width, height, 0x171b24).setOrigin(0);
     this.add.text(width / 2, height * 0.42, '2048', {
       fontFamily: 'Arial, sans-serif', fontSize: '38px', fontStyle: 'bold', color: '#f5ead8',
@@ -319,7 +318,7 @@ class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
   create(): void {
     this.cameras.main.setZoom(pixelRatio);
-    const w = this.scale.width / pixelRatio, h = this.scale.height / pixelRatio;
+    const w = this.scale.width, h = this.scale.height;
     const root = document.getElementById('game-root');
     if (root) { root.dataset.gameReady = 'true'; root.dataset.gameScreen = 'menu'; }
     this.add.rectangle(0, 0, w, h, 0x171b24).setOrigin(0);
@@ -360,8 +359,8 @@ class MenuScene extends Phaser.Scene {
     ]).setSize(width, 60);
     const buttonBounds = new Phaser.Geom.Rectangle((w - width) / 2, h * 0.77 - 30, width, 60);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      const x = pointer.x / pixelRatio;
-      const y = pointer.y / pixelRatio;
+      const x = pointer.x;
+      const y = pointer.y;
       if (buttonBounds.contains(x, y)) this.scene.start('Gameplay');
     });
     this.add.text(w / 2, h * 0.86, '滑动操作 · 键盘方向键', {
@@ -372,6 +371,8 @@ class MenuScene extends Phaser.Scene {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-root',
+  // Keep the game world in CSS pixels; Phaser scales the backing buffer for high-DPI screens.
+  resolution: pixelRatio,
   backgroundColor: '#171b24',
   scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
   scale: {
