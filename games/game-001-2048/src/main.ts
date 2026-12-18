@@ -12,7 +12,6 @@ const COLORS: Record<number, { fill: number; text: string }> = {
   2048: { fill: 0xedc22e, text: '#ffffff' },
 };
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
 const gameRoot = document.getElementById('game-root');
 if (!gameRoot) throw new Error('Missing #game-root game container.');
 function getGameSize(): { width: number; height: number } {
