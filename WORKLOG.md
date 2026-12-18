@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 playable slice implemented; automated CI passed; human playtest and Web release pending.
+**Stage:** Game 001 playable slice implemented; core CI passed; Pages portal and deployment workflow added to the open Draft PR. Public release and human playtest pending.
 
 ## Milestones
 
@@ -14,7 +14,8 @@
 | Select first game concept | Complete (engineering experiment) | 2048 selected for bounded scope and deterministic testability; rationale in research note |
 | Write Game 001 design document | Complete | `docs/GDD_GAME_001_2048.md` committed |
 | Create Game 001 project scaffold and first implementation | Complete | `games/game-001-2048/`; Phaser 4.3.0, TypeScript, Vite, local persistence, unit and browser tests committed |
-| Complete, playtest, and release first game | In progress | Automated checks passed; human playtest, deployment configuration and public release remain |
+| Add unified game portal and Pages deployment workflow | Implemented; PR checks pending | `portal/index.html`, `portal/games.json`, `.github/workflows/deploy-pages.yml` |
+| Complete, playtest, and release first game | In progress | Core CI passed; Pages build/deploy, human playtest and public URL verification remain |
 | Review and generalize production workflow | Not started | Retrospective with evidence-backed reusable practices |
 
 ## Current decisions
@@ -28,10 +29,12 @@
 - Water Sort is the leading candidate for Game 002 after Game 001 passes the release gate.
 - Keep the repository as the source of truth; do not require GitHub Issues for routine tracking.
 - Prefer free, open-source, and low-cost tooling until a quality gap justifies alternatives.
+- Use one GitHub Pages site as the public catalogue; only list games marked `published` in `portal/games.json`.
+- Publish each game under a stable subpath (Game 001: `/games/2048/`) and keep the portal separate from game implementation.
 
 ## Next action
 
-Run a human playtest on desktop and mobile, record observations, address any usability issues, then verify GitHub Pages configuration and publish a stable Web build.
+Wait for the Pages workflow build check and Game 001 CI on the updated PR. Once both pass, review and merge the PR, then confirm the main-branch deployment and test the public portal and game on desktop and mobile.
 
 ## Update convention
 
