@@ -104,7 +104,7 @@ test('mobile touch pointer drag moves a tile and layout has no horizontal overfl
     const sy = from.top + from.height / 2;
     const tx = to.left + to.width / 2;
     const ty = to.top + to.height / 2;
-    const dispatch = (element: Element, type: string, x: number, y: number) =>
+    const dispatch = (element: EventTarget, type: string, x: number, y: number) =>
       element.dispatchEvent(new PointerEvent(type, {
         bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch',
         isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1,
