@@ -18,7 +18,7 @@ interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: 
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number; touchEnabled: boolean };
       getBoardRect: () => BoardMetrics;
     };
   }
@@ -33,6 +33,7 @@ class NumberMergeScene extends Phaser.Scene {
   private selectedSource: CellPoint | null = null;
   private reducedMotion = false;
   private randomSource: () => number = Math.random;
+  private lastInput = 'none';
   private statusText = '拖动数字块：放到空格可移动，放到相同数字可合并。';
 
   constructor() { super('NumberMerge'); }
@@ -54,6 +55,7 @@ class NumberMergeScene extends Phaser.Scene {
   private onResize(): void { this.renderGame(); }
 
   private beginDrag(pointer: Phaser.Input.Pointer, view: Phaser.GameObjects.Container): void {
+    this.lastInput = 'tile-down:' + pointer.id + ':' + Math.round(pointer.worldX) + ',' + Math.round(pointer.worldY);
     if (this.state.phase !== 'playing' || this.activeDrag) return;
     const id = String(view.getData('tileId') ?? '');
     const source = this.findTile(id);
@@ -70,12 +72,14 @@ class NumberMergeScene extends Phaser.Scene {
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    this.lastInput = 'move:' + pointer.id + ':' + Math.round(pointer.worldX) + ',' + Math.round(pointer.worldY);
     const drag = this.activeDrag;
     if (!drag || drag.pointerId !== pointer.id || !pointer.isDown) return;
     drag.view.setPosition(pointer.worldX - drag.offsetX, pointer.worldY - drag.offsetY);
   }
 
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
+    this.lastInput = 'up:' + pointer.id + ':' + Math.round(pointer.worldX) + ',' + Math.round(pointer.worldY);
     const drag = this.activeDrag;
     if (!drag || drag.pointerId !== pointer.id) return;
     this.activeDrag = null;
@@ -360,6 +364,9 @@ class NumberMergeScene extends Phaser.Scene {
         values: this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)),
         score: this.state.score,
         phase: this.state.phase,
+        lastInput: this.lastInput,
+        pointersTotal: this.input.manager.pointersTotal,
+        touchEnabled: this.input.touch?.enabled ?? false,
       }),
       getBoardRect: () => ({ ...this.metrics }),
     };

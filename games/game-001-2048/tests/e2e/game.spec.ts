@@ -6,7 +6,7 @@ declare global {
       getSnapshot: () => { values: number[][]; score: number; phase: string };
       getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
     };
-    __touchProbe?: { start: number; move: number; end: number };
+    __touchProbe?: { start: number; move: number; end: number; lastX: number; lastY: number };
   }
 }
 
@@ -35,10 +35,10 @@ async function touchDragCell(page: Page, source: [number, number], target: [numb
   const from = center(source[0], source[1]);
   const to = center(target[0], target[1]);
   await page.evaluate(() => {
-    window.__touchProbe = { start: 0, move: 0, end: 0 };
+    window.__touchProbe = { start: 0, move: 0, end: 0, lastX: 0, lastY: 0 };
     const canvas = document.querySelector('canvas')!;
-    canvas.addEventListener('touchstart', () => { window.__touchProbe!.start += 1; });
-    canvas.addEventListener('touchmove', () => { window.__touchProbe!.move += 1; });
+    canvas.addEventListener('touchstart', (event) => { window.__touchProbe!.start += 1; window.__touchProbe!.lastX = event.changedTouches[0].clientX; window.__touchProbe!.lastY = event.changedTouches[0].clientY; });
+    canvas.addEventListener('touchmove', (event) => { window.__touchProbe!.move += 1; window.__touchProbe!.lastX = event.changedTouches[0].clientX; window.__touchProbe!.lastY = event.changedTouches[0].clientY; });
     canvas.addEventListener('touchend', () => { window.__touchProbe!.end += 1; });
   });
   const session = await page.context().newCDPSession(page);
