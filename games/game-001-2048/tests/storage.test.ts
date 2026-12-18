@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadBestScore, loadGame, saveBestScore, saveGame } from '../src/game/storage';
-import { createEmptyBoard } from '../src/game/logic';
+import { loadBestScore, saveBestScore } from '../src/game/storage';
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -10,23 +9,28 @@ class MemoryStorage {
   clear(): void { this.values.clear(); }
 }
 
-describe('local persistence', () => {
+describe('best-score persistence', () => {
   let storage: MemoryStorage;
   beforeEach(() => { storage = new MemoryStorage(); });
 
-  it('saves and restores a valid game', () => {
-    const game = { board: createEmptyBoard(), score: 120, won: false, keepPlaying: false };
-    saveGame(game, storage as unknown as Storage);
-    expect(loadGame(storage as unknown as Storage)).toEqual(game);
-  });
-
-  it('ignores malformed game data', () => {
-    storage.setItem('gpl-game-001-2048-state-v1', '{broken');
-    expect(loadGame(storage as unknown as Storage)).toBeNull();
+  it('defaults to zero when no score has been saved', () => {
+    expect(loadBestScore(storage as unknown as Storage)).toBe(0);
   });
 
   it('persists a non-negative best score', () => {
     saveBestScore(320, storage as unknown as Storage);
     expect(loadBestScore(storage as unknown as Storage)).toBe(320);
+  });
+
+  it('normalizes malformed and negative stored values to zero', () => {
+    storage.setItem('gpl-game-001-drag-merge-best-v1', 'not-a-number');
+    expect(loadBestScore(storage as unknown as Storage)).toBe(0);
+    storage.setItem('gpl-game-001-drag-merge-best-v1', '-10');
+    expect(loadBestScore(storage as unknown as Storage)).toBe(0);
+  });
+
+  it('floors values before saving', () => {
+    saveBestScore(42.9, storage as unknown as Storage);
+    expect(loadBestScore(storage as unknown as Storage)).toBe(42);
   });
 });
