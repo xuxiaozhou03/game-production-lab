@@ -4,6 +4,11 @@ import { loadBestScore, saveBestScore } from './game/storage';
 import './style.css';
 
 const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+// Mobile WebGL produced a valid context but blank frames in the Pixel 7 production profile.
+// The 2048 scene is lightweight, so use Phaser's supported Canvas renderer on touch/mobile
+// browsers while retaining AUTO (WebGL when available) on desktop.
+const isMobileRuntime = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || window.matchMedia('(pointer: coarse)').matches;
 const COLORS: Record<number, { fill: number; text: string }> = {
   2: { fill: 0xeee4da, text: '#51483f' }, 4: { fill: 0xede0c8, text: '#51483f' },
   8: { fill: 0xf2b179, text: '#ffffff' }, 16: { fill: 0xf59563, text: '#ffffff' },
@@ -370,7 +375,7 @@ class MenuScene extends Phaser.Scene {
   }
 }
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: isMobileRuntime ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game-root',
   backgroundColor: '#171b24',
   scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
