@@ -2,18 +2,18 @@
 
 ## Current stage
 
-**Stage:** Rebuilding the playable H5 MVP on branch feat/game-001-phaser-drag-merge using Phaser 4.3.0. PR #3 was closed without merging. The frozen drag-and-drop rules remain the source of truth.
+**Stage:** Arcade presentation pass in progress on `feat/game-001-phaser-drag-merge`. PR #5 remains Draft and unmerged. Frozen drag-and-drop rules are unchanged.
 
 ## Milestones
 
 | Milestone | Status | Evidence |
 | --- | --- | --- |
-| Freeze gameplay rules | Complete | docs/GDD_GAME_001_2048.md v1.1 |
-| Define player-facing acceptance scenarios | Complete | docs/ACCEPTANCE_CRITERIA_GAME_001.md |
-| Inspect main-branch runtime and dependencies | Complete | Phaser 4.3.0 dependency and existing Canvas scene confirmed |
-| Rebuild game core for individual tile drag/drop | In progress | src/game/logic.ts on feature branch |
-| Implement Phaser touch-first scene | In progress | src/main.ts on feature branch |
-| Unit, browser and mobile-emulation verification | Complete | GitHub Actions run 50317848685 passed: typecheck, Vitest, build, desktop/mobile Playwright and Pixel 7 touch drag |
+| Freeze gameplay rules | Complete | `docs/GDD_GAME_001_2048.md` v1.1 |
+| Implement Phaser touch-first game core and canvas play | Complete for current MVP | `src/game/logic.ts`, `src/main.ts` |
+| Add arcade boot, real local-resource preload, title menu and gameplay scene flow | Implemented; CI verification pending | `src/main.ts` Boot / Preload / Menu / Gameplay scenes |
+| Add merge, spawn, invalid-drop, drag-target and audio feedback | Implemented; CI verification pending | Phaser tweens, graphics effects and Web Audio tones in `src/main.ts` |
+| Add scene-flow browser acceptance test | Implemented; CI verification pending | `tests/e2e/game.spec.ts` |
+| Unit, browser and mobile-emulation verification | Previous code version passed | GitHub Actions run 50318165523 passed before the arcade presentation changes |
 | Real-phone playtest | Pending | Human test required |
 | WeChat/Douyin platform implementation | Not started | Separate platform runtime and official developer-tool validation |
 
@@ -30,6 +30,16 @@
 - New Game resets current score and preserves best score.
 - Mobile portrait and touch are primary; keyboard is a secondary accessible alternative.
 
+## Arcade presentation pass
+
+- Boot → Preload → Menu → Gameplay scene flow.
+- Preload progress is driven by actual Phaser loader progress for locally embedded SVG game visuals; development test fixtures intentionally bypass the title menu.
+- Title scene has animated number tiles, a clear start action and best-score display.
+- Drag pickup and target highlighting distinguish valid and invalid destinations.
+- Successful merge adds a ring/particle burst and floating callout; new tiles pop in; invalid drops pulse and return.
+- Procedural Web Audio tones provide pickup, move, merge and invalid-action feedback when audio is available.
+- Decorative and merge effects respect reduced-motion preference.
+
 ## Architecture
 
 - Shared core is plain TypeScript and has no Phaser/browser dependencies.
@@ -39,4 +49,4 @@
 
 ## Next gate
 
-Run the game on at least one real iOS or Android phone and verify touch pickup, drag tracking, release target, invalid-drop return, merge feedback, safe areas and narrow-screen layout. Record device/browser evidence before promoting the PR from draft. Do not merge without explicit approval.
+Wait for GitHub Actions to validate the presentation pass, then inspect browser/mobile-emulation evidence. Run the game on at least one real iOS or Android phone and verify touch pickup, drag tracking, release target, invalid-drop return, merge feedback, safe areas and narrow-screen layout. Do not promote the PR from Draft or merge without explicit review and approval.
