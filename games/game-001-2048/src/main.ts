@@ -135,14 +135,14 @@ class NumberMergeScene extends Phaser.Scene {
   };
   private renderSoundButton(): void {
     // The button is rendered as part of the game HUD and has a generous touch target.
-    const button = this.add.container(this.scale.width / pixelRatio - 34, 38);
-    const plate = this.add.circle(0, 0, 22, 0x303846, 1).setStrokeStyle(1.5, 0x86744d, 1);
-    const label = this.add.text(0, 0, this.soundEnabled ? '♫' : '×', {
+    const button = this.add.container(this.scale.width / pixelRatio - 58, 14);
+    const plate = this.add.circle(24, 24, 22, 0x303846, 1).setStrokeStyle(1.5, 0x86744d, 1);
+    const label = this.add.text(24, 24, this.soundEnabled ? '♫' : '×', {
       fontFamily: 'Arial, sans-serif', fontSize: '23px', fontStyle: 'bold',
       color: this.soundEnabled ? '#f5d77c' : '#aaa39a',
     }).setOrigin(0.5);
     button.add([plate, label]).setSize(48, 48);
-    button.setInteractive(new Phaser.Geom.Circle(0, 0, 24), Phaser.Geom.Circle.Contains);
+    button.setInteractive(new Phaser.Geom.Circle(24, 24, 24), Phaser.Geom.Circle.Contains);
     button.on('pointerdown', this.toggleSound);
   }
   private pointInsideBoard(x: number, y: number): boolean {
