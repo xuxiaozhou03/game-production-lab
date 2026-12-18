@@ -1,37 +1,198 @@
 # Game 001 — Acceptance Criteria and Playwright Plan
 
-> Status: Acceptance plan aligned to the frozen drag-and-drop GDD v1.1; Phaser canvas interaction implementation in progress.
+> Status: Acceptance scenarios aligned to frozen Game Design Document v1.1; Phaser canvas implementation in progress
 > Date: 2026-12-18
 > Source of truth: docs/GDD_GAME_001_2048.md
+> These scenarios define acceptance; CI and real-device evidence must be recorded separately.
 
 ## 1. Test principles
 
-- Test from the player's perspective through the rendered game.
-- Playwright must perform actual pointer/touch drag gestures on the Phaser canvas; do not call internal reducers to simulate player actions.
-- Assert visible game state through a development-only read-only debug bridge while the gesture itself remains a real canvas interaction.
-- Keep deterministic rule tests in Vitest and player-input tests in Playwright.
-- Development fixtures must be disabled in production builds.
+- Test from the player's perspective through the rendered UI.
+- Use real Playwright pointer input for drag-and-drop; do not call internal game logic to simulate a player's action.
+- Assert visible board values, positions, score, status messages, and restart behavior.
+- Use stable selectors and accessible roles, not brittle CSS or Phaser internals.
+- Control randomness in E2E runs through a test-only deterministic seed/fixture. Disable the fixture in production.
+- Keep pure rule tests in Vitest; use Playwright for browser interaction and end-to-end transitions.
+- Establish a known board with a test fixture, then perform the actual player gesture in the browser.
 
-## 2. Player-facing acceptance
+## 2. Testability contract
 
-1. New game starts with exactly two tiles on a 4×4 board; values follow the 90/10 spawn distribution.
-2. Dragging one tile to any empty cell moves only that tile, preserves its identity/value, leaves other tiles in place, and spawns exactly one new tile if a free cell remains.
-3. Dragging a tile onto an equal-valued tile anywhere on the board merges once, doubles the value at the destination, clears the source, adds the result value to score, and spawns one tile if possible.
-4. Different-valued targets, same-cell drops, empty sources, cancelled gestures, and drops outside the board are rejected without score or spawn changes.
-5. No automatic chain merges occur.
-6. Reaching 2048 ends the run immediately, displays final score, blocks further actions, and offers New Game only.
-7. Game over occurs only when all 16 cells are occupied and all values are unique. Any equal pair anywhere keeps the board playable.
-8. New Game resets current score and terminal state while preserving best score.
-9. Mobile portrait viewports, safe areas, narrow screens and resize changes keep the complete game board and essential controls usable without horizontal overflow.
-10. Touch is primary. Keyboard users can move a cursor, select a source, choose a destination, confirm, and cancel.
+The H5 game surface is a Phaser canvas. The canvas is authoritative for rendering and player input; the project does not maintain a parallel DOM board.
 
-## 3. Automated coverage
+- Canvas mount: parent element game-root; Phaser creates the canvas.
+- Canvas accessible label: Number Merge game canvas.
+- Tile identity and value are maintained in the shared game core as stable tile IDs and values.
+- Keyboard alternative: arrow keys move a visible cursor, Enter selects or places, and Escape cancels.
+- Development-only read-only debug bridge: exposes a state snapshot and board metrics for Playwright assertions. It is disabled in production.
+- Development-only fixtures: query parameters load deterministic boards and a deterministic spawn sequence. Fixtures are disabled in production.
 
-- Vitest: legal move, non-adjacent merge, invalid drops, spawn probability, score, terminal states, full-board uniqueness rule, stable tile IDs and best-score behavior.
-- Playwright: real canvas drag for merge and rejection; desktop Chromium and Pixel 7 mobile emulation; narrow viewport fit.
-- Production bundle must not expose deterministic fixtures or the debug bridge.
-- GitHub Actions must run typecheck, unit tests, production build and Playwright tests.
+Playwright must still perform real pointer/touch gestures on the rendered canvas. The debug bridge may inspect outcomes, but it must never perform a move or merge on behalf of the player.
 
-## 4. Known design reachability constraint
+### Deterministic E2E fixture
 
-With 2/4-only spawning, doubling-only merges and terminal victory at 2048, only ten distinct tile values can occur before victory. A full board of 16 unique values is therefore unreachable in a normal run. The frozen generic game-over predicate remains implemented and unit-tested; changing the rule requires a separately approved GDD revision.
+Provide a development-only way to load known boards and deterministic spawn sequences. The fixture must be disabled in production builds and must not change normal player controls.
+
+Fixture cases include:
+- move-to-empty: a source tile, empty destination and known next spawn.
+- merge-equal: equal tiles in non-adjacent cells and known next spawn.
+- reject-different: source and destination have different values.
+- win-2048: separate 1024 source and 1024 target.
+- full-distinct: a full board with all values distinct.
+- full-board-merge-available: a full board with an equal pair at non-adjacent cells.
+
+The fixture only establishes initial state. Playwright must use actual canvas pointer gestures for the player action and assert the resulting state through the read-only bridge.
+
+## 3. Playwright scenarios
+
+### P01 — Initial game
+**Given** a fresh game session  
+**When** the player opens the game  
+**Then** the 4×4 board has 16 cells, exactly two occupied cells, values 2 or 4, score 0, and a visible New Game control.
+
+### P02 — Drag a tile to an empty cell
+**Given** a deterministic board with a tile at source and an empty destination  
+**When** the player drags the tile onto the empty destination  
+**Then** source becomes empty, destination contains the same value, unrelated tiles remain unchanged, score is unchanged, and exactly one new tile appears in a previously empty cell.
+
+### P03 — Successful move spawns exactly once
+**Given** at least two empty cells and a controlled spawn sequence  
+**When** the player makes one valid move  
+**Then** exactly one new tile appears after the move and no additional tile appears after animations settle.
+
+### P04 — Merge equal tiles at non-adjacent positions
+**Given** two equal tiles in non-adjacent cells  
+**When** the player drags one onto the other  
+**Then** destination contains one doubled-value tile, source becomes empty, the original pair no longer exists separately, unrelated tiles remain unchanged, score increases by the resulting value, and exactly one tile spawns if a free cell exists.
+
+### P05 — Merge is not restricted to adjacent cells
+**Given** equal tiles separated by at least one row or column  
+**When** the player drags one onto the other  
+**Then** the merge succeeds as in P04.
+
+### P06 — Reject different-valued destination
+**Given** source and destination tiles with different values  
+**When** the player drags source onto destination  
+**Then** source returns to its original cell, both tiles remain unchanged, score is unchanged, and no tile spawns.
+
+### P07 — Drop outside the board
+**Given** a tile on the board  
+**When** the player drags it outside the board and releases  
+**Then** it returns to source, board and score remain unchanged, and no tile spawns.
+
+### P08 — Drop on source cell
+**Given** a tile on the board  
+**When** the player starts and ends the drag on the same cell  
+**Then** no state changes and no tile spawns.
+
+### P09 — Cancelled pointer gesture
+**Given** a tile being dragged  
+**When** the pointer/touch gesture is cancelled  
+**Then** tile returns to source and no game state changes.
+
+### P10 — No chain merge
+**Given** equal source/target tiles and another tile equal to their doubled result elsewhere  
+**When** the player merges the first pair  
+**Then** only one merge occurs; the new tile does not automatically merge with the third tile.
+
+### P11 — Score rules
+**Given** a known board and score  
+**When** the player moves to an empty cell  
+**Then** score does not change.  
+**When** the player merges equal tiles  
+**Then** score increases by exactly the resulting doubled value.
+
+### P12 — Reaching 2048 ends the run
+**Given** a board with a 1024 source and separate 1024 target  
+**When** the player merges them  
+**Then** a 2048 tile appears at destination, score increases by 2048, a victory notification appears, the final score is shown, and a New Game action is offered.
+
+### P13 — Victory requires a new game
+**Given** the victory notification after reaching 2048  
+**When** the player attempts another tile drag  
+**Then** the completed board does not change and no further tile action is accepted.
+
+### P14 — Start a new game after victory
+**Given** the victory notification  
+**When** the player chooses New Game  
+**Then** a fresh board with exactly two tiles appears, score resets to 0, the victory state clears, and best score is preserved.
+
+### P15 — Full board with equal pair remains playable
+**Given** all 16 cells are occupied and at least two tiles share a value, even when non-adjacent  
+**When** the board is displayed  
+**Then** Game Over is not shown; the player can merge that pair.
+
+### P16 — Game over only when full and no equal pair exists
+**Given** all cells are occupied and every tile value is unique  
+**When** the game evaluates the board after a successful action  
+**Then** Game Over appears and further tile actions are blocked until New Game.
+
+### P17 — Restart
+**Given** a run with non-zero score or win/game-over state  
+**When** the player chooses New Game  
+**Then** a fresh board with exactly two tiles appears, score resets to 0, win/game-over states clear, and best score is preserved.
+
+### P18 — Keyboard-accessible alternative
+**Given** a keyboard user  
+**When** they select a source tile, navigate to a destination, and confirm  
+**Then** the same movement, merge, and rejection rules apply and visible state matches pointer interaction.
+
+### P19 — Mobile portrait viewport and touch-first play
+**Given** common mobile portrait viewports, including a notched phone safe area  
+**When** the player performs touch drags to empty and equal-valued cells  
+**Then** actions resolve correctly, the full board and essential controls remain visible and usable, there is no horizontal overflow, and page scrolling/pull-to-refresh does not interrupt a board drag.
+
+### P20 — Rapid repeated touch input
+**Given** a move/merge animation is resolving  
+**When** the player attempts additional rapid drags  
+**Then** input is serialized or safely ignored; no tile is duplicated, lost, merged twice, or spawned twice.
+
+### P21 — Best score persistence
+**Given** a run has established a best score  
+**When** the player reloads or starts a new run  
+**Then** best score remains available; malformed stored data does not crash the game.
+
+## 4. Unit-test coverage (Vitest)
+
+Cover pure rules/state transitions independently of rendering:
+
+- Create valid empty 4×4 and initial two-tile boards.
+- Move a tile to an empty cell at any distance.
+- Merge equal tiles at any distance.
+- Reject different-valued occupied destinations.
+- Reject out-of-bounds destinations and same-cell no-ops.
+- Ensure only source/destination occupancy changes.
+- Ensure merge doubles exactly once and clears source.
+- Ensure no chain merge.
+- Spawn exactly one tile after successful action when an empty cell exists.
+- Spawn nothing after invalid/no-op actions or when no empty cell exists.
+- Verify 90/10 spawn probability with deterministic RNG boundary values, not statistical flakiness.
+- Verify move score is 0 and merge score equals resulting value.
+- Detect the 2048 victory threshold, end the run, reject further tile actions, and require a new game.
+- Detect victory at 2048 and game over only when the board is full with no equal-valued pair anywhere; victory takes precedence if both conditions arise in one transition.
+- Keep a full board playable when any equal pair exists, including non-adjacent pairs.
+- Reset run while preserving best score.
+- Validate persistence and safely handle malformed values.
+
+## 5. CI acceptance gate
+
+A pull request is eligible for implementation acceptance only when all pass:
+1. TypeScript typecheck.
+2. Vitest unit tests.
+3. Production build.
+4. Playwright desktop interaction suite.
+5. Playwright mobile viewport/touch suite.
+6. No test calls private reducers as a substitute for UI interaction.
+
+A page-load smoke test alone is insufficient.
+
+## 6. Human playtest gate
+
+Automation cannot establish fun or intuitiveness. Before public release, observe first-time players and record:
+- Can they discover that each tile moves independently?
+- Do they understand empty-cell moves and equal-tile merges without coaching?
+- Do they understand why different-valued drops are rejected?
+- Is the 2048 victory and new-game prompt clear?
+- Is touch dragging accurate and satisfying on real phones, including different screen sizes and safe areas?
+- Do they want to play another round?
+
+Record observations and resulting changes in the Game 001 playtest log.
