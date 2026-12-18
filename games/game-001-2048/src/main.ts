@@ -369,8 +369,6 @@ class MenuScene extends Phaser.Scene {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-root',
-  // Keep the game world in CSS pixels; Phaser scales the backing buffer for high-DPI screens.
-  resolution: pixelRatio,
   backgroundColor: '#171b24',
   scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
   scale: {
