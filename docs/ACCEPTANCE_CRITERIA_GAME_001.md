@@ -105,20 +105,20 @@ The fixture may be a test-only initialization hook or seeded test URL/configurat
 **When** the player merges equal tiles  
 **Then** score increases by exactly the resulting doubled value.
 
-### P12 — First 2048 milestone
+### P12 — Reaching 2048 ends the run
 **Given** a board with a 1024 source and separate 1024 target  
 **When** the player merges them  
-**Then** a 2048 tile appears at destination, win notification appears once, score increases by 2048, and Continue is offered.
+**Then** a 2048 tile appears at destination, score increases by 2048, a victory notification appears, the final score is shown, and a New Game action is offered.
 
-### P13 — Continue after winning
-**Given** the first-win notification  
-**When** the player chooses Continue  
-**Then** notification closes, board and score remain, another legal action is possible, and the same win notification does not repeatedly appear.
+### P13 — Victory requires a new game
+**Given** the victory notification after reaching 2048  
+**When** the player attempts another tile drag  
+**Then** the completed board does not change and no further tile action is accepted.
 
-### P14 — Continue beyond 2048
-**Given** the player continued after reaching 2048  
-**When** they perform another legal merge  
-**Then** play continues normally and can create 4096.
+### P14 — Start a new game after victory
+**Given** the victory notification  
+**When** the player chooses New Game  
+**Then** a fresh board with exactly two tiles appears, score resets to 0, the victory state clears, and best score is preserved.
 
 ### P15 — Full board with equal pair remains playable
 **Given** all 16 cells are occupied and at least two tiles share a value, even when non-adjacent  
@@ -171,8 +171,8 @@ Cover pure rules/state transitions independently of rendering:
 - Spawn nothing after invalid/no-op actions or when no empty cell exists.
 - Verify 90/10 spawn probability with deterministic RNG boundary values, not statistical flakiness.
 - Verify move score is 0 and merge score equals resulting value.
-- Detect first 2048 milestone only once per run and allow continued play.
-- Detect game over only when board is full and no two values are equal anywhere.
+- Detect the 2048 victory threshold, end the run, reject further tile actions, and require a new game.
+- Detect victory at 2048 and game over only when the board is full with no equal-valued pair anywhere; victory takes precedence if both conditions arise in one transition.
 - Keep a full board playable when any equal pair exists, including non-adjacent pairs.
 - Reset run while preserving best score.
 - Validate persistence and safely handle malformed values.
@@ -195,7 +195,7 @@ Automation cannot establish fun or intuitiveness. Before public release, observe
 - Can they discover that each tile moves independently?
 - Do they understand empty-cell moves and equal-tile merges without coaching?
 - Do they understand why different-valued drops are rejected?
-- Is the 2048 milestone and continue option clear?
+- Is the 2048 victory and new-game prompt clear?
 - Is dragging accurate and satisfying on mouse and touch?
 - Do they want to play another round?
 
