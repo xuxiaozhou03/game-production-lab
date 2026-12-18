@@ -75,6 +75,6 @@ Repository files are the source of truth; a separate issue-management system is 
 
 ## Current status
 
-**Stage:** Lab established; first game concept not yet selected.
+**Stage:** Game 001 (2048-style number merge) implementation in progress on `feat/game-001-2048`. Design and first code scaffold are committed; automated verification and human playtesting are pending.
 
-See [PROJECT.md](PROJECT.md) for the working charter.
+See [PROJECT.md](PROJECT.md) for the working charter and [Game 001 design](docs/GDD_GAME_001_2048.md) for the first experiment.
