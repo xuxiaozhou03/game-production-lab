@@ -36,7 +36,7 @@ class NumberMergeScene extends Phaser.Scene {
   private lastInput = 'none';
   private statusText = '拖动数字块：放到空格可移动，放到相同数字可合并。';
 
-  constructor() { super('NumberMerge'); }
+  constructor() { super('Gameplay'); }
 
   create(): void {
     this.bestScore = loadBestScore();
@@ -122,11 +122,16 @@ class NumberMergeScene extends Phaser.Scene {
     this.selectedSource = null;
     this.cursor = destination;
     this.statusText = result.merged ? '合并成功！' : '移动成功！';
-    this.renderGame(true);
+    this.renderGame(true, result.merged, destination);
   }
 
   private returnTile(view: Phaser.GameObjects.Container, source: CellPoint): void {
     const point = this.cellTopLeft(source.row, source.col);
+    if (!this.reducedMotion) {
+      const ring = this.add.circle(view.x + this.metrics.cell / 2, view.y + this.metrics.cell / 2, this.metrics.cell * 0.35, 0xff7777, 0)
+        .setStrokeStyle(3, 0xff7777, 0.8).setDepth(29);
+      this.tweens.add({ targets: ring, scale: 1.7, alpha: 0, duration: 210, onComplete: () => ring.destroy() });
+    }
     this.tweens.add({
       targets: view, x: point.x, y: point.y, scale: 1,
       duration: this.reducedMotion ? 0 : 180, ease: 'Back.Out',
@@ -249,7 +254,7 @@ class NumberMergeScene extends Phaser.Scene {
     button.on('pointerdown', onClick);
   }
 
-  private renderGame(animateSpawn = false): void {
+  private renderGame(animateSpawn = false, merged = false, mergeCell: CellPoint | null = null): void {
     const width = this.scale.width;
     const height = this.scale.height;
     const size = Math.min(width - 32, height * 0.47, 520);
@@ -289,6 +294,7 @@ class NumberMergeScene extends Phaser.Scene {
     }
 
     this.drawCursor();
+    if (merged && mergeCell) this.playMergeBurst(this.cellCenter(mergeCell.row, mergeCell.col));
     this.add.text(width / 2, boardY + size + 26, this.statusText, {
       fontFamily: 'Arial, sans-serif', fontSize: '13px',
       color: this.state.phase === 'playing' ? '#b8c6df' : '#f6d77a',
@@ -300,6 +306,29 @@ class NumberMergeScene extends Phaser.Scene {
     if (this.state.phase !== 'playing') this.drawEndOverlay(width, height);
     else this.addButton('重新开始', width / 2, height - 42, 148, this.restart);
     if (import.meta.env.DEV) this.installDebugBridge();
+  }
+
+  private playMergeBurst(point: { x: number; y: number }): void {
+    if (this.reducedMotion) return;
+    const ring = this.add.circle(point.x, point.y, this.metrics.cell * 0.18, 0xffffff, 0)
+      .setStrokeStyle(4, 0xffe28a, 0.95).setDepth(40);
+    this.tweens.add({ targets: ring, scale: 2.9, alpha: 0, duration: 360, ease: 'Cubic.Out',
+      onComplete: () => ring.destroy() });
+    for (let i = 0; i < 12; i += 1) {
+      const angle = (Math.PI * 2 * i) / 12;
+      const dot = this.add.circle(point.x, point.y, 3 + (i % 3), 0xffd978, 1).setDepth(41);
+      this.tweens.add({ targets: dot,
+        x: point.x + Math.cos(angle) * this.metrics.cell * 0.72,
+        y: point.y + Math.sin(angle) * this.metrics.cell * 0.72,
+        alpha: 0, scale: 0.15, duration: 300, ease: 'Cubic.Out',
+        onComplete: () => dot.destroy() });
+    }
+    const flash = this.add.text(point.x, point.y - this.metrics.cell * 0.34, 'MERGE!', {
+      fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#ffe28a',
+      stroke: '#4b3514', strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(42);
+    this.tweens.add({ targets: flash, y: flash.y - 34, alpha: 0, duration: 520, ease: 'Cubic.Out',
+      onComplete: () => flash.destroy() });
   }
 
   private drawScoreCard(x: number, y: number, label: string, value: number): void {
@@ -414,11 +443,124 @@ class NumberMergeScene extends Phaser.Scene {
   }
 }
 
+
+class BootScene extends Phaser.Scene {
+  constructor() { super('Boot'); }
+  create(): void { this.scene.start('Preload'); }
+}
+
+class PreloadScene extends Phaser.Scene {
+  private progressBar!: Phaser.GameObjects.Graphics;
+  private progressLabel!: Phaser.GameObjects.Text;
+  constructor() { super('Preload'); }
+  preload(): void {
+    const width = this.scale.width;
+    const height = this.scale.height;
+    this.add.rectangle(0, 0, width, height, 0x090f1f).setOrigin(0);
+    this.add.text(width / 2, height * 0.39, 'NUMBER MERGE', {
+      fontFamily: 'Arial, sans-serif', fontSize: '27px', fontStyle: 'bold',
+      color: '#f7f4e8', letterSpacing: 4,
+    }).setOrigin(0.5);
+    this.add.text(width / 2, height * 0.46, '正在准备游戏资源', {
+      fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#9eb1d2',
+    }).setOrigin(0.5);
+    this.progressBar = this.add.graphics();
+    this.progressLabel = this.add.text(width / 2, height * 0.56, '0%', {
+      fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#c7d4ed',
+    }).setOrigin(0.5);
+    this.load.on('progress', (value: number) => {
+      this.progressBar.clear();
+      this.progressBar.fillStyle(0x263650, 1);
+      this.progressBar.fillRoundedRect(width * 0.18, height * 0.52, width * 0.64, 9, 5);
+      this.progressBar.fillStyle(0xf0c86b, 1);
+      this.progressBar.fillRoundedRect(width * 0.18, height * 0.52, width * 0.64 * value, 9, 5);
+      this.progressLabel.setText(Math.round(value * 100) + '%');
+    });
+    this.load.once('complete', () => this.scene.start('Menu'));
+    this.load.on('loaderror', (file: Phaser.Loader.File) => {
+      this.progressLabel.setText('资源加载失败：' + file.key);
+    });
+    const sparkSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><radialGradient id="g"><stop stop-color="#fff8cf"/><stop offset="1" stop-color="#f2bd55" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#g)"/></svg>';
+    const badgeSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect x="5" y="5" width="118" height="118" rx="28" fill="#eac76d"/><rect x="12" y="12" width="104" height="104" rx="23" fill="#293b58"/><path d="M64 28v72M28 64h72" stroke="#f8e8b2" stroke-width="8" stroke-linecap="round"/></svg>';
+    this.load.image('merge-spark', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sparkSvg));
+    this.load.image('merge-badge', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(badgeSvg));
+  }
+}
+
+class MenuScene extends Phaser.Scene {
+  constructor() { super('Menu'); }
+  create(): void {
+    const width = this.scale.width;
+    const height = this.scale.height;
+    this.add.rectangle(0, 0, width, height, 0x0a1223).setOrigin(0);
+    const glow = this.add.image(width * 0.5, height * 0.32, 'merge-spark').setScale(5.5).setAlpha(0.32);
+    this.tweens.add({ targets: glow, alpha: 0.55, scale: 6.2, duration: 1800, yoyo: true, repeat: -1 });
+    for (let i = 0; i < 18; i += 1) {
+      const x = (i * 83 + 37) % width;
+      const y = (i * 137 + 41) % height;
+      const star = this.add.image(x, y, 'merge-spark').setScale(0.12 + (i % 4) * 0.035).setAlpha(0.22 + (i % 3) * 0.1);
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.tweens.add({ targets: star, alpha: 0.65, duration: 900 + i * 55, yoyo: true, repeat: -1 });
+      }
+    }
+    this.add.text(width / 2, height * 0.17, 'NUMBER', {
+      fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: 'bold',
+      color: '#9eb5d9', letterSpacing: 8,
+    }).setOrigin(0.5);
+    this.add.text(width / 2, height * 0.23, 'MERGE', {
+      fontFamily: 'Arial, sans-serif', fontSize: Math.min(54, width * 0.14) + 'px',
+      fontStyle: 'bold', color: '#fff0c4', stroke: '#8d6531', strokeThickness: 5,
+      shadow: { offsetX: 0, offsetY: 5, color: '#000000', blur: 12, fill: true },
+    }).setOrigin(0.5);
+    const samples = [
+      { x: width * 0.29, value: '2', color: 0x34415f, angle: -10 },
+      { x: width * 0.5, value: '4', color: 0x4c75a8, angle: 0 },
+      { x: width * 0.71, value: '8', color: 0x28a18d, angle: 10 },
+    ];
+    samples.forEach((item, index) => {
+      const tile = this.add.container(item.x, height * 0.39);
+      const plate = this.add.rectangle(0, 0, Math.min(76, width * 0.2), Math.min(76, width * 0.2), item.color, 1)
+        .setStrokeStyle(2, 0xffffff, 0.35);
+      const number = this.add.text(0, 0, item.value, {
+        fontFamily: 'Arial, sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffffff',
+      }).setOrigin(0.5);
+      tile.add([plate, number]).setAngle(item.angle);
+      this.tweens.add({ targets: tile, y: tile.y - 9 - index * 2, duration: 950 + index * 120, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    });
+    this.add.text(width / 2, height * 0.52, '拖动数字方块，让相同数字碰撞合并', {
+      fontFamily: 'Arial, sans-serif', fontSize: '14px', color: '#c3d0e6',
+      align: 'center', wordWrap: { width: width - 40 },
+    }).setOrigin(0.5);
+    this.add.text(width / 2, height * 0.57, '从 2 开始，一路合成 2048！', {
+      fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#8299bd',
+    }).setOrigin(0.5);
+    const best = loadBestScore();
+    this.add.text(width / 2, height * 0.65, 'BEST  ' + best, {
+      fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#f0d58d',
+    }).setOrigin(0.5);
+    const buttonY = height * 0.76;
+    const buttonWidth = Math.min(270, width * 0.72);
+    const button = this.add.container(width / 2, buttonY);
+    const plate = this.add.rectangle(0, 0, buttonWidth, 62, 0xeac76d, 1).setStrokeStyle(2, 0xffedb5, 1);
+    const label = this.add.text(0, 0, '开始游戏', {
+      fontFamily: 'Arial, sans-serif', fontSize: '21px', fontStyle: 'bold', color: '#26344e',
+    }).setOrigin(0.5);
+    button.add([plate, label]).setSize(buttonWidth, 62);
+    button.setInteractive(new Phaser.Geom.Rectangle(-buttonWidth / 2, -31, buttonWidth, 62), Phaser.Geom.Rectangle.Contains);
+    button.on('pointerdown', () => this.scene.start('Gameplay'));
+    button.on('pointerover', () => this.tweens.add({ targets: button, scale: 1.04, duration: 100 }));
+    button.on('pointerout', () => this.tweens.add({ targets: button, scale: 1, duration: 100 }));
+    this.add.text(width / 2, height * 0.84, '触屏拖动 · 任意位置合并', {
+      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: '#7186a8',
+    }).setOrigin(0.5);
+  }
+}
+
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game-root',
-  backgroundColor: '#111827',
-  scene: [NumberMergeScene],
+  backgroundColor: '#0a1223',
+  scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   input: { touch: true, activePointers: 1 },
   render: { antialias: true, pixelArt: false },
