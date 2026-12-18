@@ -6,6 +6,7 @@ declare global {
       getSnapshot: () => { values: number[][]; score: number; phase: string };
       getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
     };
+    __touchProbe?: { start: number; move: number; end: number };
   }
 }
 
@@ -33,11 +34,19 @@ async function touchDragCell(page: Page, source: [number, number], target: [numb
   });
   const from = center(source[0], source[1]);
   const to = center(target[0], target[1]);
+  await page.evaluate(() => {
+    window.__touchProbe = { start: 0, move: 0, end: 0 };
+    const canvas = document.querySelector('canvas')!;
+    canvas.addEventListener('touchstart', () => { window.__touchProbe!.start += 1; });
+    canvas.addEventListener('touchmove', () => { window.__touchProbe!.move += 1; });
+    canvas.addEventListener('touchend', () => { window.__touchProbe!.end += 1; });
+  });
   const session = await page.context().newCDPSession(page);
   await session.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
     touchPoints: [{ x: from.x, y: from.y, radiusX: 8, radiusY: 8, force: 1 }],
   });
+  await page.waitForTimeout(40);
   for (let step = 1; step <= 8; step += 1) {
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
@@ -49,9 +58,15 @@ async function touchDragCell(page: Page, source: [number, number], target: [numb
         force: 1,
       }],
     });
+    await page.waitForTimeout(20);
   }
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(40);
   await session.detach();
+  const probe = await page.evaluate(() => window.__touchProbe);
+  expect(probe?.start).toBeGreaterThan(0);
+  expect(probe?.move).toBeGreaterThan(0);
+  expect(probe?.end).toBeGreaterThan(0);
 }
 
 test('renders Phaser canvas and merges a tile through a real pointer drag', async ({ page }) => {
