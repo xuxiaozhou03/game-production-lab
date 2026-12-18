@@ -27,6 +27,9 @@ let pointerStart: { id: number; x: number; y: number; source: Position } | null 
 let pointerMoved = false;
 let randomSource: () => number = Math.random;
 let suppressClickUntil = 0;
+let dragGhost: HTMLDivElement | null = null;
+let dragSourceValue = 0;
+const renderedTileIds = new Set<string>();
 
 function positionFromElement(element: Element | null): Position | null {
   const cell = element?.closest<HTMLElement>('[data-row][data-col]');
@@ -49,6 +52,7 @@ function setMessage(message: string): void {
 
 function render(): void {
   boardElement.innerHTML = '';
+  const nextTileIds = new Set<string>();
   boardElement.dataset.status = state.status;
   for (let row = 0; row < BOARD_SIZE; row += 1) {
     for (let col = 0; col < BOARD_SIZE; col += 1) {
@@ -73,6 +77,8 @@ function render(): void {
         tileButton.dataset.testid = `tile-${tile.id}`;
         tileButton.dataset.tileId = tile.id;
         tileButton.dataset.value = String(tile.value);
+        if (!renderedTileIds.has(tile.id)) tileButton.classList.add('tile-enter');
+        nextTileIds.add(tile.id);
         tileButton.setAttribute('aria-label', `数字块 ${tile.value}`);
         tileButton.textContent = String(tile.value);
         tileButton.disabled = state.status !== 'playing';
@@ -85,6 +91,8 @@ function render(): void {
       boardElement.append(cell);
     }
   }
+  renderedTileIds.clear();
+  nextTileIds.forEach((id) => renderedTileIds.add(id));
 
   scoreElement.textContent = String(state.score);
   bestElement.textContent = String(state.bestScore);
@@ -172,24 +180,56 @@ function handleClick(event: MouseEvent): void {
 }
 
 boardElement.addEventListener('click', handleClick);
+function clearDragVisuals(): void {
+  dragGhost?.remove();
+  dragGhost = null;
+  boardElement.querySelectorAll('.is-drop-target, .is-invalid-target').forEach((element) => {
+    element.classList.remove('is-drop-target', 'is-invalid-target');
+  });
+}
+
 boardElement.addEventListener('pointerdown', (event: PointerEvent) => {
   if (state.status !== 'playing' || event.button !== 0) return;
   const source = positionFromElement(event.target as Element | null);
   if (!source || !state.board[source.row][source.col]) return;
   pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY, source };
   pointerMoved = false;
+  const tileElement = (event.target as Element).closest<HTMLElement>('.tile');
+  dragSourceValue = state.board[source.row][source.col]?.value ?? 0;
+  if (tileElement) {
+    dragGhost = document.createElement('div');
+    dragGhost.className = 'drag-ghost';
+    dragGhost.textContent = tileElement.textContent ?? '';
+    dragGhost.style.left = `${event.clientX}px`;
+    dragGhost.style.top = `${event.clientY}px`;
+    document.body.append(dragGhost);
+  }
   cellAt(source)?.classList.add('is-dragging');
 });
 document.addEventListener('pointermove', (event: PointerEvent) => {
   if (!pointerStart || pointerStart.id !== event.pointerId) return;
   const distance = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y);
   if (distance > 8) pointerMoved = true;
+  if (pointerMoved && dragGhost) {
+    dragGhost.style.left = `${event.clientX}px`;
+    dragGhost.style.top = `${event.clientY}px`;
+    boardElement.querySelectorAll('.is-drop-target, .is-invalid-target').forEach((element) => {
+      element.classList.remove('is-drop-target', 'is-invalid-target');
+    });
+    const target = positionFromElement(document.elementFromPoint(event.clientX, event.clientY));
+    if (target && !(target.row === pointerStart.source.row && target.col === pointerStart.source.col)) {
+      const targetValue = state.board[target.row][target.col]?.value;
+      cellAt(target)?.classList.add(targetValue === undefined || targetValue === dragSourceValue
+        ? 'is-drop-target' : 'is-invalid-target');
+    }
+  }
 });
 boardElement.addEventListener('pointerup', (event: PointerEvent) => {
   if (!pointerStart || pointerStart.id !== event.pointerId) return;
   const start = pointerStart;
   pointerStart = null;
   cellAt(start.source)?.classList.remove('is-dragging');
+  clearDragVisuals();
   if (!pointerMoved) return;
   suppressClickUntil = performance.now() + 450;
   const destination = positionFromElement(event.target as Element | null);
@@ -206,6 +246,7 @@ document.addEventListener('pointerup', (event: PointerEvent) => {
   const source = pointerStart.source;
   pointerStart = null;
   cellAt(source)?.classList.remove('is-dragging');
+  clearDragVisuals();
   if (pointerMoved) {
     suppressClickUntil = performance.now() + 450;
     selected = null;
@@ -215,6 +256,7 @@ document.addEventListener('pointerup', (event: PointerEvent) => {
 });
 boardElement.addEventListener('pointercancel', () => {
   if (pointerStart) cellAt(pointerStart.source)?.classList.remove('is-dragging');
+  clearDragVisuals();
   pointerStart = null;
   pointerMoved = false;
   selected = null;
