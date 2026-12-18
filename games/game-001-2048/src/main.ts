@@ -103,7 +103,7 @@ class NumberMergeScene extends Phaser.Scene {
   }
 
   private returnTile(view: Phaser.GameObjects.Container, source: CellPoint): void {
-    const point = this.cellCenter(source.row, source.col);
+    const point = this.cellTopLeft(source.row, source.col);
     this.tweens.add({
       targets: view, x: point.x, y: point.y, scale: 1,
       duration: this.reducedMotion ? 0 : 180, ease: 'Back.Out',
@@ -130,9 +130,14 @@ class NumberMergeScene extends Phaser.Scene {
     return { row, col };
   }
 
-  private cellCenter(row: number, col: number): { x: number; y: number } {
+  private cellTopLeft(row: number, col: number): { x: number; y: number } {
     const { x, y, cell, gap } = this.metrics;
-    return { x: x + gap + col * (cell + gap) + cell / 2, y: y + gap + row * (cell + gap) + cell / 2 };
+    return { x: x + gap + col * (cell + gap), y: y + gap + row * (cell + gap) };
+  }
+
+  private cellCenter(row: number, col: number): { x: number; y: number } {
+    const topLeft = this.cellTopLeft(row, col);
+    return { x: topLeft.x + this.metrics.cell / 2, y: topLeft.y + this.metrics.cell / 2 };
   }
 
   private findTile(id: string): CellPoint | null {
@@ -208,14 +213,14 @@ class NumberMergeScene extends Phaser.Scene {
   };
 
   private addButton(label: string, x: number, y: number, width: number, onClick: () => void, depth = 0): void {
-    const button = this.add.container(x, y);
-    const bg = this.add.rectangle(0, 0, width, 48, 0x354565, 1).setStrokeStyle(1, 0x60749b);
+    const button = this.add.container(x - width / 2, y - 24);
+    const bg = this.add.rectangle(width / 2, 24, width, 48, 0x354565, 1).setStrokeStyle(1, 0x60749b);
     const text = this.add.text(0, 0, label, {
       fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#f4f7ff',
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setPosition(width / 2, 24);
     button.add([bg, text]);
     button.setSize(width, 48);
-    button.setInteractive(new Phaser.Geom.Rectangle(-width / 2, -24, width, 48), Phaser.Geom.Rectangle.Contains);
+    button.setInteractive(new Phaser.Geom.Rectangle(0, 0, width, 48), Phaser.Geom.Rectangle.Contains);
     button.setDepth(depth);
     button.on('pointerdown', onClick);
   }
@@ -287,20 +292,21 @@ class NumberMergeScene extends Phaser.Scene {
   }
 
   private drawTile(id: string, value: number, row: number, col: number, animate: boolean): void {
-    const point = this.cellCenter(row, col);
+    const point = this.cellTopLeft(row, col);
     const color = COLORS[value] ?? { fill: 0x765d9e, text: '#ffffff' };
     const view = this.add.container(point.x, point.y);
-    const bg = this.add.rectangle(0, 0, this.metrics.cell, this.metrics.cell, color.fill, 1)
+    const center = this.metrics.cell / 2;
+    const bg = this.add.rectangle(center, center, this.metrics.cell, this.metrics.cell, color.fill, 1)
       .setStrokeStyle(1, 0xffffff, 0.13);
     const fontSize = Math.max(17, Math.min(36, this.metrics.cell * (value >= 1024 ? 0.25 : 0.31)));
     const label = this.add.text(0, 0, String(value), {
       fontFamily: 'Arial, sans-serif', fontSize: fontSize + 'px', fontStyle: 'bold', color: color.text,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setPosition(center, center);
     view.add([bg, label]);
     view.setSize(this.metrics.cell, this.metrics.cell);
     view.setData('tileId', id);
     view.setInteractive(
-      new Phaser.Geom.Rectangle(-this.metrics.cell / 2, -this.metrics.cell / 2, this.metrics.cell, this.metrics.cell),
+      new Phaser.Geom.Rectangle(0, 0, this.metrics.cell, this.metrics.cell),
       Phaser.Geom.Rectangle.Contains,
     );
     this.input.setDraggable(view);
