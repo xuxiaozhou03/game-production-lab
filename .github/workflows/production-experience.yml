@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-experience-{github.ref}
+  group: production-experience-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,10 +27,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: games/game-001-2048/package-lock.json
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Wait for production site
@@ -54,7 +52,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: production-experience-{github.run_number}
+          name: production-experience-${{ github.run_number }}
           path: |
             games/game-001-2048/test-results/
             games/game-001-2048/playwright-report/
