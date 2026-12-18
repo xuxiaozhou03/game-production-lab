@@ -15,11 +15,10 @@ async function saveEvidence(page: Page, testInfo: TestInfo, name: string): Promi
 
 async function expectMobileCanvasPixels(page: Page): Promise<void> {
   const canvas = page.locator('#game-root canvas');
-  const pixelReport = await canvas.evaluate(async (element) => {
-    const source = element as HTMLCanvasElement;
-    const dataUrl = source.toDataURL('image/png');
+  const screenshot = await canvas.screenshot();
+  const pixelReport = await page.evaluate(async (base64Screenshot) => {
     const image = new Image();
-    image.src = dataUrl;
+    image.src = 'data:image/png;base64,' + base64Screenshot;
     await image.decode();
     const sample = document.createElement('canvas');
     sample.width = image.width;
@@ -38,13 +37,17 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
         if (a > 200 && (Math.abs(r - 23) + Math.abs(g - 27) + Math.abs(b - 36) > 28)) visiblePixels += 1;
       }
     }
-    return { width: source.width, height: source.height, colors: colors.size, visiblePixels };
-  });
+    return { width: image.width, height: image.height, colors: colors.size, visiblePixels };
+  }, screenshot.toString('base64'));
+  const canvasSize = await canvas.evaluate((element) => ({
+    width: (element as HTMLCanvasElement).width,
+    height: (element as HTMLCanvasElement).height,
+  }));
   const dpr = await page.evaluate(() => window.devicePixelRatio);
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
-  expect(pixelReport.width).toBeGreaterThanOrEqual(Math.floor(bounds!.width * dpr * 0.95));
-  expect(pixelReport.height).toBeGreaterThanOrEqual(Math.floor(bounds!.height * dpr * 0.95));
+  expect(canvasSize.width).toBeGreaterThanOrEqual(Math.floor(bounds!.width * dpr * 0.95));
+  expect(canvasSize.height).toBeGreaterThanOrEqual(Math.floor(bounds!.height * dpr * 0.95));
   expect(pixelReport.colors, 'mobile canvas must contain rendered game colors, not a uniform blank frame').toBeGreaterThan(35);
   expect(pixelReport.visiblePixels, 'mobile canvas must contain visible game artwork').toBeGreaterThan(500);
 }
