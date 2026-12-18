@@ -42,6 +42,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.bestScore = loadBestScore();
     this.state = createNewGame(Math.random, this.bestScore);
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.input.on('pointerdown', this.onGlobalPointerDown, this);
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
     this.input.on('pointerupoutside', this.cancelDrag, this);
@@ -53,6 +54,18 @@ class NumberMergeScene extends Phaser.Scene {
   }
 
   private onResize(): void { this.renderGame(); }
+
+  private onGlobalPointerDown(pointer: Phaser.Input.Pointer): void {
+    if (this.state.phase !== 'playing' || this.activeDrag) return;
+    const cell = this.pointToCell(pointer.worldX, pointer.worldY);
+    if (!cell) return;
+    const tile = this.state.board[cell.row][cell.col];
+    if (!tile) return;
+    const view = this.children.list.find((child) =>
+      child instanceof Phaser.GameObjects.Container && child.getData('tileId') === tile.id
+    );
+    if (view instanceof Phaser.GameObjects.Container) this.beginDrag(pointer, view);
+  }
 
   private beginDrag(pointer: Phaser.Input.Pointer, view: Phaser.GameObjects.Container): void {
     this.lastInput = 'tile-down:' + pointer.id + ':' + Math.round(pointer.worldX) + ',' + Math.round(pointer.worldY);
@@ -320,7 +333,7 @@ class NumberMergeScene extends Phaser.Scene {
       new Phaser.Geom.Rectangle(0, 0, this.metrics.cell, this.metrics.cell),
       Phaser.Geom.Rectangle.Contains,
     );
-    view.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.beginDrag(pointer, view));
+
     if (animate && !this.reducedMotion) {
       view.setScale(0.55);
       this.tweens.add({ targets: view, scale: 1, duration: 190, ease: 'Back.Out' });
