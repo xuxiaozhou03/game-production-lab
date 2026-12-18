@@ -44,6 +44,9 @@ test('player merges equal tiles at non-adjacent positions and gains result-value
   await expect(cell(page, 1, 1)).toHaveAttribute('data-value', '8');
   await expect(page.getByTestId('score')).toHaveText('16');
   await expect(page.locator('[data-testid^="tile-"]')).toHaveCount(3);
+  await expect(cell(page, 3, 3).locator('.tile')).toHaveClass(/tile-merge/);
+  await expect(page.locator('.tile-spawn')).toHaveCount(1);
+  await expect(page.getByTestId('score')).toHaveClass(/score-pop/);
 });
 
 test('different-valued drop is rejected without spawning', async ({ page }) => {
@@ -74,6 +77,7 @@ test('2048 victory ends the run and requires a new game', async ({ page }) => {
   await page.goto('/?fixture=win-2048');
   await drag(page, tileIn(page, 0, 0), cell(page, 3, 3));
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveClass(/is-win/);
   await expect(page.getByRole('heading', { name: '恭喜达成 2048！' })).toBeVisible();
   await expect(page.getByTestId('score')).toHaveText('2048');
   await expect(page.locator('[data-testid^="tile-"]:disabled')).toHaveCount(2);
