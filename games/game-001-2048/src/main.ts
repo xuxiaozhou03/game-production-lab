@@ -28,7 +28,7 @@ class NumberMergeScene extends Phaser.Scene {
   private state: GameState = createNewGame();
   private bestScore = 0;
   private metrics: BoardMetrics = { x: 0, y: 0, size: 0, cell: 0, gap: 0 };
-  private activeDrag: { source: CellPoint; view: Phaser.GameObjects.Container } | null = null;
+  private activeDrag: { source: CellPoint; view: Phaser.GameObjects.Container; offsetX: number; offsetY: number; pointerId: number } | null = null;
   private cursor: CellPoint = { row: 0, col: 0 };
   private selectedSource: CellPoint | null = null;
   private reducedMotion = false;
@@ -41,9 +41,8 @@ class NumberMergeScene extends Phaser.Scene {
     this.bestScore = loadBestScore();
     this.state = createNewGame(Math.random, this.bestScore);
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.input.on('dragstart', this.onDragStart, this);
-    this.input.on('drag', this.onDrag, this);
-    this.input.on('dragend', this.onDragEnd, this);
+    this.input.on('pointermove', this.onPointerMove, this);
+    this.input.on('pointerup', this.onPointerUp, this);
     this.input.on('pointerupoutside', this.cancelDrag, this);
     this.input.keyboard?.on('keydown', this.onKeyDown, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
@@ -54,30 +53,31 @@ class NumberMergeScene extends Phaser.Scene {
 
   private onResize(): void { this.renderGame(); }
 
-  private onDragStart(_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject): void {
-    if (this.state.phase !== 'playing' || !(gameObject instanceof Phaser.GameObjects.Container)) return;
-    const id = String(gameObject.getData('tileId') ?? '');
+  private beginDrag(pointer: Phaser.Input.Pointer, view: Phaser.GameObjects.Container): void {
+    if (this.state.phase !== 'playing' || this.activeDrag) return;
+    const id = String(view.getData('tileId') ?? '');
     const source = this.findTile(id);
     if (!source) return;
-    this.activeDrag = { source, view: gameObject };
-    gameObject.setDepth(30).setScale(1.06);
+    this.activeDrag = {
+      source,
+      view,
+      offsetX: pointer.worldX - view.x,
+      offsetY: pointer.worldY - view.y,
+      pointerId: pointer.id,
+    };
+    view.setDepth(30).setScale(1.06);
     this.statusText = '松开放置数字块。';
   }
 
-  private onDrag(
-    _pointer: Phaser.Input.Pointer,
-    gameObject: Phaser.GameObjects.GameObject,
-    dragX: number,
-    dragY: number,
-  ): void {
-    if (this.activeDrag?.view === gameObject && gameObject instanceof Phaser.GameObjects.Container) {
-      gameObject.setPosition(dragX, dragY);
-    }
+  private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    const drag = this.activeDrag;
+    if (!drag || drag.pointerId !== pointer.id || !pointer.isDown) return;
+    drag.view.setPosition(pointer.worldX - drag.offsetX, pointer.worldY - drag.offsetY);
   }
 
-  private onDragEnd(pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject): void {
-    if (!this.activeDrag || this.activeDrag.view !== gameObject) return;
+  private onPointerUp(pointer: Phaser.Input.Pointer): void {
     const drag = this.activeDrag;
+    if (!drag || drag.pointerId !== pointer.id) return;
     this.activeDrag = null;
     const destination = this.pointToCell(pointer.worldX, pointer.worldY);
     if (!destination) {
@@ -86,7 +86,12 @@ class NumberMergeScene extends Phaser.Scene {
       return;
     }
 
-    const result = attemptDrop(this.state, [drag.source.row, drag.source.col], [destination.row, destination.col], this.randomSource);
+    const result = attemptDrop(
+      this.state,
+      [drag.source.row, drag.source.col],
+      [destination.row, destination.col],
+      this.randomSource,
+    );
     if (!result.accepted) {
       this.returnTile(drag.view, drag.source);
       this.statusText = '只能放到空格或相同数字上。';
@@ -311,7 +316,7 @@ class NumberMergeScene extends Phaser.Scene {
       new Phaser.Geom.Rectangle(0, 0, this.metrics.cell, this.metrics.cell),
       Phaser.Geom.Rectangle.Contains,
     );
-    this.input.setDraggable(view);
+    view.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.beginDrag(pointer, view));
     if (animate && !this.reducedMotion) {
       view.setScale(0.55);
       this.tweens.add({ targets: view, scale: 1, duration: 190, ease: 'Back.Out' });
