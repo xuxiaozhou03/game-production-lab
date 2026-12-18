@@ -15,6 +15,10 @@ async function saveEvidence(page: Page, testInfo: TestInfo, name: string): Promi
 
 async function expectMobileCanvasPixels(page: Page): Promise<void> {
   const canvas = page.locator('#game-root canvas');
+  // The scene publishes its ready flag during create(); allow the renderer to paint frames.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }));
   const screenshot = await canvas.screenshot();
   const pixelReport = await page.evaluate(async (base64Screenshot) => {
     const image = new Image();
@@ -44,6 +48,22 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
     height: (element as HTMLCanvasElement).height,
   }));
   const bounds = await canvas.boundingBox();
+  const rendererDiagnostics = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    const gl = (target.getContext('webgl2') || target.getContext('webgl')) as WebGLRenderingContext | null;
+    return {
+      dpr: window.devicePixelRatio,
+      backingWidth: target.width,
+      backingHeight: target.height,
+      cssWidth: target.getBoundingClientRect().width,
+      cssHeight: target.getBoundingClientRect().height,
+      context: gl ? 'webgl' : target.getContext('2d') ? '2d' : 'unavailable',
+      webglVersion: gl ? gl.getParameter(gl.VERSION) : null,
+      contextLost: gl ? gl.isContextLost() : null,
+      background: getComputedStyle(target).backgroundColor,
+    };
+  });
+  console.log('mobile production canvas diagnostics', { pixelReport, rendererDiagnostics });
   expect(bounds).not.toBeNull();
   // Phaser's backing store is device-pixel sized; the CSS box remains viewport-sized.
   const expectedDpr = Math.min(await page.evaluate(() => window.devicePixelRatio || 1), 3);
