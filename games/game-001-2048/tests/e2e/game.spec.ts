@@ -76,13 +76,13 @@ test('2048 victory ends the run and requires a new game', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('heading', { name: '恭喜达成 2048！' })).toBeVisible();
   await expect(page.getByTestId('score')).toHaveText('2048');
-  await expect(page.locator('[data-testid^="tile-"]:disabled')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="tile-"]:disabled')).toHaveCount(2);
   await page.getByRole('button', { name: '开始新游戏' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.locator('[data-testid^="tile-"]')).toHaveCount(2);
   await expect(page.getByTestId('score')).toHaveText('0');
   await expect(page.getByTestId('best-score')).toHaveText('2048');
-  await expect(page.locator('[data-testid^="tile-"]:disabled')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="tile-"]:disabled')).toHaveCount(0);
 });
 
 test('mobile touch pointer drag moves a tile and layout has no horizontal overflow', async ({ page }) => {
