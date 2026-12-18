@@ -10,6 +10,7 @@ declare global {
 }
 
 async function dragCell(page: Page, source: [number, number], target: [number, number]): Promise<void> {
+  await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
   const metrics = await page.evaluate(() => window.__gameDebug!.getBoardRect());
   const center = (row: number, col: number) => ({
     x: metrics.x + metrics.gap + col * (metrics.cell + metrics.gap) + metrics.cell / 2,

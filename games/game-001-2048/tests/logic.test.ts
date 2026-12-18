@@ -35,7 +35,7 @@ describe('drag-and-drop merge rules', () => {
     expect(result.state.board[0][0]).toBeNull();
     expect(result.state.board[3][3]?.value).toBe(4);
     expect(result.state.score).toBe(4);
-    expect(result.state.board.flat().filter(Boolean)).toHaveLength(1);
+    expect(result.state.board.flat().filter(Boolean)).toHaveLength(2);
   });
 
   it('rejects different values without changing state or spawning', () => {

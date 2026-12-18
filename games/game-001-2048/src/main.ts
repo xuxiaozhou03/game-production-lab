@@ -207,7 +207,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.renderGame();
   };
 
-  private addButton(label: string, x: number, y: number, width: number, onClick: () => void): void {
+  private addButton(label: string, x: number, y: number, width: number, onClick: () => void, depth = 0): void {
     const button = this.add.container(x, y);
     const bg = this.add.rectangle(0, 0, width, 48, 0x354565, 1).setStrokeStyle(1, 0x60749b);
     const text = this.add.text(0, 0, label, {
@@ -216,6 +216,7 @@ class NumberMergeScene extends Phaser.Scene {
     button.add([bg, text]);
     button.setSize(width, 48);
     button.setInteractive(new Phaser.Geom.Rectangle(-width / 2, -24, width, 48), Phaser.Geom.Rectangle.Contains);
+    button.setDepth(depth);
     button.on('pointerdown', onClick);
   }
 
@@ -267,8 +268,8 @@ class NumberMergeScene extends Phaser.Scene {
     this.add.text(width / 2, boardY + size + 52, '键盘：方向键移动 · Enter 选择/放置 · Esc 取消', {
       fontFamily: 'Arial, sans-serif', fontSize: '11px', color: '#7f91b1',
     }).setOrigin(0.5);
-    this.addButton('重新开始', width / 2, height - 42, 148, this.restart);
     if (this.state.phase !== 'playing') this.drawEndOverlay(width, height);
+    else this.addButton('重新开始', width / 2, height - 42, 148, this.restart);
     if (import.meta.env.DEV) this.installDebugBridge();
   }
 
@@ -336,6 +337,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.add.text(width / 2, height / 2 + 42, '点击“重新开始”开启新的一局', {
       fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#b8c6df',
     }).setOrigin(0.5).setDepth(51);
+    this.addButton('重新开始', width / 2, height / 2 + 100, 148, this.restart, 52);
   }
 
   private installDebugBridge(): void {
