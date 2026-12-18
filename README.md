@@ -119,7 +119,7 @@ Repository files are the source of truth; a separate issue-management system is 
 
 ## Current status
 
-**Stage:** Game 001's original directional-slide implementation was found to use the wrong mechanic and is superseded. Its replacement drag-and-drop Number Merge rules and mobile-first acceptance plan are documented in the open PR #2. The replacement gameplay implementation and its real-interaction mobile tests have not yet been completed or verified.
+**Stage:** Game 001 is being rebuilt as a Phaser 4.3.0 canvas game on feat/game-001-phaser-drag-merge. The individual-tile drag-and-drop rules remain frozen in docs/GDD_GAME_001_2048.md. PR #3 was closed without merging because its DOM/CSS implementation did not follow the game-first architecture. The replacement implementation is under review in draft PR #5. GitHub Actions passed on commit 7667526, including unit tests, production build, desktop/mobile browser tests and a touch-drag test on Pixel 7 emulation; real-phone playtesting remains pending.
 
 See [PROJECT.md](PROJECT.md) for the working charter, [Mobile-First Production Standard](docs/production-standards/MOBILE_FIRST.md) for mandatory cross-game requirements, [Game 001 design](docs/GDD_GAME_001_2048.md) for the first experiment, and [the portal](portal/) for the site entry point.
 

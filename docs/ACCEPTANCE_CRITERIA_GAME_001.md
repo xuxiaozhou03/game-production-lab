@@ -1,9 +1,9 @@
 # Game 001 — Acceptance Criteria and Playwright Plan
 
-> Status: Test plan drafted from frozen Game Design Document v1.0
+> Status: Acceptance scenarios aligned to frozen Game Design Document v1.1; Phaser canvas implementation in progress
 > Date: 2026-12-18
 > Source of truth: docs/GDD_GAME_001_2048.md
-> These are planned acceptance tests, not evidence that tests have already been implemented or passed.
+> These scenarios define acceptance; CI and real-device evidence must be recorded separately.
 
 ## 1. Test principles
 
@@ -17,34 +17,30 @@
 
 ## 2. Testability contract
 
-The implementation must expose stable UI semantics:
+The H5 game surface is a Phaser canvas. The canvas is authoritative for rendering and player input; the project does not maintain a parallel DOM board.
 
-- Board: data-testid="game-board".
-- Cell: data-testid="cell-r-c", with zero-based row/column and data-row/data-col attributes.
-- Tile: data-testid="tile-{tileId}", with data-value and accessible name such as “Tile 2”.
-- Score: data-testid="score".
-- Best score: data-testid="best-score".
-- Game status: data-testid="game-status".
-- Restart control: accessible name “New Game” (Chinese UI may use “重新开始”).
-- Victory notification: accessible dialog/status showing final score and a New Game button.
-- Game-over notification: accessible dialog/status with a New Game button.
+- Canvas mount: parent element game-root; Phaser creates the canvas.
+- Canvas accessible label: Number Merge game canvas.
+- Tile identity and value are maintained in the shared game core as stable tile IDs and values.
+- Keyboard alternative: arrow keys move a visible cursor, Enter selects or places, and Escape cancels.
+- Development-only read-only debug bridge: exposes a state snapshot and board metrics for Playwright assertions. It is disabled in production.
+- Development-only fixtures: query parameters load deterministic boards and a deterministic spawn sequence. Fixtures are disabled in production.
 
-A tile must be discoverable by stable identity and current value. A cell must expose its occupant or be queryable as empty. If Phaser renders in canvas, provide a synchronized accessible DOM interaction/semantic layer for cells and tiles. It must represent the same authoritative game state, not a separate mock.
+Playwright must still perform real pointer/touch gestures on the rendered canvas. The debug bridge may inspect outcomes, but it must never perform a move or merge on behalf of the player.
 
 ### Deterministic E2E fixture
 
-Provide a test-only way to load a known board and deterministic spawn sequence in CI. The fixture must be disabled in production builds and must not change normal player controls. Playwright still performs actual pointer/keyboard gestures after fixture setup.
+Provide a development-only way to load known boards and deterministic spawn sequences. The fixture must be disabled in production builds and must not change normal player controls.
 
-Suggested fixture cases:
-- move-to-empty: source tile, empty destination, known next spawn cell/value.
-- merge-equal: equal tiles in non-adjacent cells, known spawn cell/value.
+Fixture cases include:
+- move-to-empty: a source tile, empty destination and known next spawn.
+- merge-equal: equal tiles in non-adjacent cells and known next spawn.
 - reject-different: source and destination have different values.
-- reject-outside: source tile near a board edge.
 - win-2048: separate 1024 source and 1024 target.
-- game-over: full board with all values distinct.
-- full-board-merge-available: full board with an equal pair at non-adjacent cells.
+- full-distinct: a full board with all values distinct.
+- full-board-merge-available: a full board with an equal pair at non-adjacent cells.
 
-The fixture may be a test-only initialization hook or seeded test URL/configuration, but must be inaccessible in production. Never let a test directly invoke the merge/move reducer as its interaction step.
+The fixture only establishes initial state. Playwright must use actual canvas pointer gestures for the player action and assert the resulting state through the read-only bridge.
 
 ## 3. Playwright scenarios
 

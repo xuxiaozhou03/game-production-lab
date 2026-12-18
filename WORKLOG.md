@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 has been re-scoped after identifying that the merged first implementation used the wrong mechanic. The original directional-slide 2048 implementation is superseded. The drag-and-drop Number Merge gameplay specification is frozen at v1.1; acceptance-test planning is the next gate. No replacement gameplay code has been implemented or verified yet.
+**Stage:** Game 001 is being rebuilt as a Phaser 4.3.0 canvas game on feat/game-001-phaser-drag-merge. PR #3 was closed without merging. The frozen drag-and-drop Number Merge specification remains authoritative. Draft PR #5 contains the new implementation. GitHub Actions passed on commit 7667526; real-phone playtesting remains pending.
 
 ## Milestones
 
@@ -14,8 +14,8 @@
 | Original directional-slide prototype | Superseded / incorrect mechanic | Existing code and PR #1; not acceptance evidence for the intended game |
 | Freeze drag-and-drop Number Merge rules | Updated | docs/GDD_GAME_001_2048.md v1.1 |
 | Define observable acceptance criteria and Playwright scenarios | Updated | docs/ACCEPTANCE_CRITERIA_GAME_001.md; tests not implemented yet |
-| Implement new game logic and UI | Not started | Must follow frozen specification and acceptance plan |
-| Run unit tests and real-interaction Playwright tests | Not started | CI evidence required |
+| Implement new game logic and UI | In progress | Draft PR #5; Phaser canvas implementation on feat/game-001-phaser-drag-merge |
+| Run unit tests and real-interaction Playwright tests | Complete | GitHub Actions run 50317848685 passed on commit 7667526; desktop, mobile emulation and touch drag verified |
 | Human playtest and release | Not started | Human observations, verified build and deployment required |
 | Review and generalize production workflow | Not started | Evidence-backed retrospective |
 
@@ -31,13 +31,13 @@
 - Game over requires a full board with no equal-valued pair anywhere.
 - Restart resets the run and preserves best score.
 - Mobile portrait and touch-first interaction are primary requirements; mouse and accessible keyboard support are secondary compatibility/accessibility requirements.
-- Existing Phaser 4.3.0 + TypeScript + Vite stack is retained provisionally; confirm implementation fit before coding.
+- H5 uses Phaser 4.3.0 + TypeScript + Vite; game rules remain in plain TypeScript independent from Phaser and browser APIs.
 - Playwright must exercise real rendered UI interactions and assert visible outcomes. A page-load smoke test is insufficient.
 - Keep one GitHub Monorepo and one GitHub Pages portal. Do not create a separate repository for this game.
 
 ## Next action
 
-Review/refine the acceptance scenarios against the frozen GDD, then implement the new mechanics and Playwright tests on the dedicated fix branch. Do not merge or publish the old directional-slide implementation as the intended Game 001 experience.
+Run real-phone touch playtests, review the draft PR and record device evidence. Do not merge or publish until the new implementation is reviewed and accepted.
 
 ## Update convention
 
