@@ -217,6 +217,15 @@ class NumberMergeScene extends Phaser.Scene {
       viewportWidth: this.scale.width / pixelRatio,
       viewportHeight: this.scale.height / pixelRatio,
     });
+    root.dataset.gameRenderMetrics = JSON.stringify({
+      scaleWidth: this.scale.width, scaleHeight: this.scale.height,
+      gameWidth: this.scale.gameSize.width, gameHeight: this.scale.gameSize.height,
+      baseWidth: this.scale.baseSize.width, baseHeight: this.scale.baseSize.height,
+      displayWidth: this.scale.displaySize.width, displayHeight: this.scale.displaySize.height,
+      cameraWidth: this.cameras.main.width, cameraHeight: this.cameras.main.height,
+      cameraZoom: this.cameras.main.zoomX,
+      pixelRatio,
+    });
   }
   private drawScoreCard(x: number, y: number, label: string, value: number): void {
     const card = this.add.container(x, y);
