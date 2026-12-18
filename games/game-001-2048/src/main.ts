@@ -131,8 +131,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.soundEnabled = !this.soundEnabled;
     this.lastSound = this.soundEnabled ? 'enabled' : 'muted';
     if (this.soundEnabled) this.playTone(660, 0.08, 'triangle', 0.06);
-    this.publishGameState();
-    this.renderSoundButton();
+    this.renderGame();
   };
   private renderSoundButton(): void {
     // The button is rendered as part of the game HUD and has a generous touch target.
@@ -212,7 +211,10 @@ class NumberMergeScene extends Phaser.Scene {
     this.state.bestScore = this.bestScore;
     saveBestScore(this.bestScore);
     this.statusText = result.merged ? '合并！继续挑战 2048。' : '移动成功。';
-    if (result.merged) this.playMergeSound(result.state.board.flat().reduce((max, tile) => Math.max(max, tile?.value ?? 0), 0));
+    if (result.merged) {
+      const mergedValue = result.state.board.flat().find((tile) => tile && this.mergedTileIds.has(tile.id))?.value ?? 4;
+      this.playMergeSound(mergedValue);
+    }
     else this.playMoveSound();
     if (this.state.phase !== 'playing') this.playEndSound(this.state.phase === 'won');
     this.renderGame(true, result.merged);
