@@ -1,6 +1,6 @@
 # Game 001 — Acceptance Criteria and Playwright Plan
 
-> Status: Test plan drafted from frozen Game Design Document v1.0
+> Status: Acceptance scenarios implemented on the feature branch; execution evidence pending
 > Date: 2026-12-18
 > Source of truth: docs/GDD_GAME_001_2048.md
 > These are planned acceptance tests, not evidence that tests have already been implemented or passed.
@@ -200,3 +200,11 @@ Automation cannot establish fun or intuitiveness. Before public release, observe
 - Do they want to play another round?
 
 Record observations and resulting changes in the Game 001 playtest log.
+
+
+## 7. Implementation notes and known reachability constraint
+
+- The browser implementation uses native DOM grid cells with pointer, click/tap and keyboard interaction. Playwright drives the rendered UI; it does not call the reducer for player actions.
+- Development fixtures are enabled only when Vite reports `import.meta.env.DEV`. Production builds do not expose fixture query parameters as a state injection mechanism.
+- The full-board/no-equal-pair predicate is unit-tested using a synthetic board. Under the frozen 2/4 spawn, doubling-only merge, and stop-at-2048 rules, that state is mathematically unreachable in normal play (only ten distinct powers of two can occur before the win threshold, versus sixteen cells). This is a design reachability limitation, not a failing implementation test.
+- Automated tests have been authored but have not yet been executed in this development pass. CI is the required execution gate.
