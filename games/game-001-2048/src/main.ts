@@ -13,6 +13,18 @@ const COLORS: Record<number, { fill: number; text: string }> = {
 };
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
 const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+const gameRoot = document.getElementById('game-root');
+if (!gameRoot) throw new Error('Missing #game-root game container.');
+function getGameSize(): { width: number; height: number } {
+  const bounds = gameRoot!.getBoundingClientRect();
+  const width = bounds.width || gameRoot!.clientWidth || document.documentElement.clientWidth;
+  const height = bounds.height || gameRoot!.clientHeight || document.documentElement.clientHeight
+    || window.visualViewport?.height || 1;
+  return {
+    width: Math.max(1, Math.round(width * pixelRatio)),
+    height: Math.max(1, Math.round(height * pixelRatio)),
+  };
+}
 declare global {
   interface Window {
     __gameDebug?: {
@@ -364,16 +376,20 @@ const game = new Phaser.Game({
   scene: [BootScene, PreloadScene, MenuScene, NumberMergeScene],
   scale: {
     mode: Phaser.Scale.FIT,
-    width: Math.round(window.innerWidth * pixelRatio),
-    height: Math.round(window.innerHeight * pixelRatio),
+    ...getGameSize(),
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { touch: true, activePointers: 1 },
   render: { antialias: true, pixelArt: false, roundPixels: true },
 });
-window.addEventListener('resize', () => {
-  game.scale.setGameSize(
-    Math.round(window.innerWidth * pixelRatio),
-    Math.round(window.innerHeight * pixelRatio),
-  );
-});
+const resizeGame = (): void => {
+  const size = getGameSize();
+  if (size.width > 0 && size.height > 0
+    && (game.scale.width !== size.width || game.scale.height !== size.height)) {
+    game.scale.setGameSize(size.width, size.height);
+  }
+};
+const gameRootResizeObserver = new ResizeObserver(resizeGame);
+gameRootResizeObserver.observe(gameRoot);
+window.addEventListener('resize', resizeGame, { passive: true });
+window.visualViewport?.addEventListener('resize', resizeGame, { passive: true });

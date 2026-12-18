@@ -35,6 +35,18 @@ test('production bundle renders a visible game and starts a real round', async (
   expect(pageErrors).toEqual([]);
 });
 
+test('production layout ignores an invalid oversized innerHeight', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 100000 });
+  });
+  await startGame(page);
+  const canvas = await page.locator('#game-root canvas').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(canvas).not.toBeNull();
+  expect(canvas!.height).toBeLessThanOrEqual(viewport.height + 1);
+  expect(canvas!.height).toBeGreaterThan(300);
+});
+
 test('production gameplay responds to all four directional keys', async ({ page }) => {
   await startGame(page);
   const directions = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
