@@ -35,7 +35,8 @@ Playwright runs desktop Chromium and Pixel 7 mobile emulation projects. The E2E 
 
 ## Controls and accessibility
 
-- Touch or mouse: drag a tile to its destination.
+- Touch or mouse: drag a tile to its destination; tiles travel smoothly, merge with a springy glow, and newly spawned tiles pop in.
+- Merges animate the score and show a floating +value reward; the 2048 victory panel has a dedicated celebration entrance.
 - Keyboard: focus a cell, press Enter to select its tile, use arrow keys to focus a destination, then press Enter.
 - Tap/click: select a tile, then tap/click a destination.
 - The 4×4 board exposes accessible grid-cell semantics and stable test selectors.
