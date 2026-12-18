@@ -64,6 +64,7 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
     };
   });
   console.log('mobile production canvas diagnostics', { pixelReport, rendererDiagnostics });
+  expect(rendererDiagnostics.context, 'mobile runtime must use Phaser Canvas rendering, not the blank WebGL path').toBe('2d');
   expect(bounds).not.toBeNull();
   // Phaser's backing store is device-pixel sized; the CSS box remains viewport-sized.
   const expectedDpr = Math.min(await page.evaluate(() => window.devicePixelRatio || 1), 3);
