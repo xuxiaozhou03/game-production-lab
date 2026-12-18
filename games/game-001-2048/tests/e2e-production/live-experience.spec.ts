@@ -13,6 +13,42 @@ async function saveEvidence(page: Page, testInfo: TestInfo, name: string): Promi
   await testInfo.attach(name, { path, contentType: 'image/png' });
 }
 
+async function expectMobileCanvasPixels(page: Page): Promise<void> {
+  const canvas = page.locator('#game-root canvas');
+  const pixelReport = await canvas.evaluate(async (element) => {
+    const source = element as HTMLCanvasElement;
+    const dataUrl = source.toDataURL('image/png');
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    const sample = document.createElement('canvas');
+    sample.width = image.width;
+    sample.height = image.height;
+    const context = sample.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Unable to inspect the rendered mobile canvas.');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+    const colors = new Set<string>();
+    let visiblePixels = 0;
+    for (let y = 0; y < sample.height; y += 3) {
+      for (let x = 0; x < sample.width; x += 3) {
+        const offset = (y * sample.width + x) * 4;
+        const r = pixels[offset], g = pixels[offset + 1], b = pixels[offset + 2], a = pixels[offset + 3];
+        colors.add([r >> 3, g >> 3, b >> 3].join(','));
+        if (a > 200 && (Math.abs(r - 23) + Math.abs(g - 27) + Math.abs(b - 36) > 28)) visiblePixels += 1;
+      }
+    }
+    return { width: source.width, height: source.height, colors: colors.size, visiblePixels };
+  });
+  const dpr = await page.evaluate(() => window.devicePixelRatio);
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(pixelReport.width).toBeGreaterThanOrEqual(Math.floor(bounds!.width * dpr * 0.95));
+  expect(pixelReport.height).toBeGreaterThanOrEqual(Math.floor(bounds!.height * dpr * 0.95));
+  expect(pixelReport.colors, 'mobile canvas must contain rendered game colors, not a uniform blank frame').toBeGreaterThan(35);
+  expect(pixelReport.visiblePixels, 'mobile canvas must contain visible game artwork').toBeGreaterThan(500);
+}
+
 async function openProductionGame(page: Page, testInfo: TestInfo): Promise<void> {
   await page.goto(productionUrl, { waitUntil: 'networkidle' });
   await expect(page).toHaveTitle(/2048/);
@@ -32,6 +68,7 @@ async function openProductionGame(page: Page, testInfo: TestInfo): Promise<void>
   // A visible canvas alone can still be a blank game: retain a real rendered frame as evidence.
   const canvasFrame = await canvas.screenshot();
   expect(canvasFrame.byteLength).toBeGreaterThan(5_000);
+  if (testInfo.project.name === 'mobile-pixel') await expectMobileCanvasPixels(page);
   await testInfo.attach('production-menu-canvas.png', {
     body: canvasFrame,
     contentType: 'image/png',
