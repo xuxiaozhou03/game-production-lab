@@ -64,6 +64,7 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
     };
   });
   console.log('mobile production canvas diagnostics', { pixelReport, rendererDiagnostics });
+  console.log('Phaser mobile scale metrics', await root(page).getAttribute('data-game-render-metrics'));
   expect(bounds).not.toBeNull();
   // Phaser's backing store is device-pixel sized; the CSS box remains viewport-sized.
   const expectedDpr = Math.min(await page.evaluate(() => window.devicePixelRatio || 1), 3);
