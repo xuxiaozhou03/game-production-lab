@@ -15,11 +15,16 @@ const COLORS: Record<number, { fill: number; text: string }> = {
 };
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
 function configureSceneCamera(scene: Phaser.Scene): void {
-  // The backing canvas is DPR-sized, but scene coordinates stay in CSS pixels.
-  // Match the camera viewport to those logical coordinates before applying DPR zoom.
-  scene.cameras.main.setViewport(0, 0, scene.scale.width / pixelRatio, scene.scale.height / pixelRatio);
-  scene.cameras.main.setZoom(pixelRatio);
+  // Keep the camera in backing-buffer coordinates at zoom 1. Scale the
+  // logical-CSS-pixel scene contents as one world layer below.
+  scene.cameras.main.setViewport(0, 0, scene.scale.width, scene.scale.height);
+  scene.cameras.main.setZoom(1);
 }
+function scaleSceneContents(scene: Phaser.Scene): void {
+  const sceneObjects = scene.children.getChildren().slice();
+  if (sceneObjects.length > 0) scene.add.container(0, 0, sceneObjects).setScale(pixelRatio);
+}
+
 const gameRoot = document.getElementById('game-root');
 if (!gameRoot) throw new Error('Missing #game-root game container.');
 function getGameSize(): { width: number; height: number } {
@@ -200,6 +205,7 @@ class NumberMergeScene extends Phaser.Scene {
         .setStrokeStyle(4, 0xffe28a, 0.8).setDepth(20);
       this.tweens.add({ targets: pulse, scale: 2.4, alpha: 0, duration: 260, onComplete: () => pulse.destroy() });
     }
+    scaleSceneContents(this);
   }
   private publishGameState(): void {
     const root = document.getElementById('game-root');
@@ -210,6 +216,20 @@ class NumberMergeScene extends Phaser.Scene {
     root.dataset.gameScore = String(this.state.score);
     root.dataset.gameLastInput = this.lastInput;
     root.dataset.gameBoard = JSON.stringify(this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)));
+    root.dataset.gameBoardRect = JSON.stringify({
+      x: this.metrics.x, y: this.metrics.y, size: this.metrics.size,
+      viewportWidth: this.scale.width / pixelRatio,
+      viewportHeight: this.scale.height / pixelRatio,
+    });
+    root.dataset.gameRenderMetrics = JSON.stringify({
+      scaleWidth: this.scale.width, scaleHeight: this.scale.height,
+      gameWidth: this.scale.gameSize.width, gameHeight: this.scale.gameSize.height,
+      baseWidth: this.scale.baseSize.width, baseHeight: this.scale.baseSize.height,
+      displayWidth: this.scale.displaySize.width, displayHeight: this.scale.displaySize.height,
+      cameraWidth: this.cameras.main.width, cameraHeight: this.cameras.main.height,
+      cameraZoom: this.cameras.main.zoomX,
+      pixelRatio,
+    });
   }
   private drawScoreCard(x: number, y: number, label: string, value: number): void {
     const card = this.add.container(x, y);
@@ -320,6 +340,7 @@ class PreloadScene extends Phaser.Scene {
     this.load.once('complete', () => this.scene.start(import.meta.env.DEV && new URLSearchParams(window.location.search).has('fixture') ? 'Gameplay' : 'Menu'));
     const spark = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="14" fill="#edc22e"/></svg>';
     this.load.image('spark', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(spark));
+    scaleSceneContents(this);
   }
 }
 class MenuScene extends Phaser.Scene {
@@ -374,6 +395,7 @@ class MenuScene extends Phaser.Scene {
     this.add.text(w / 2, h * 0.86, '滑动操作 · 键盘方向键', {
       fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#a9a196',
     }).setOrigin(0.5);
+    scaleSceneContents(this);
   }
 }
 const game = new Phaser.Game({
