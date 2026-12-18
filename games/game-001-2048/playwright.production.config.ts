@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const deployedBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 
 export default defineConfig({
+  timeout: 90_000,
+  workers: process.env.CI ? 2 : undefined,
   testDir: './tests/e2e-production',
   fullyParallel: true,
   reporter: 'list',
