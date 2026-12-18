@@ -5,20 +5,21 @@ import {
 import { loadBestScore, saveBestScore } from './game/storage';
 import './style.css';
 
-const boardElement = document.querySelector<HTMLDivElement>('#game-board');
-const scoreElement = document.querySelector<HTMLElement>('#score');
-const bestElement = document.querySelector<HTMLElement>('#best-score');
-const messageElement = document.querySelector<HTMLElement>('#game-status');
-const restartButton = document.querySelector<HTMLButtonElement>('#restart-button');
-const endDialog = document.querySelector<HTMLElement>('#end-dialog');
-const endTitle = document.querySelector<HTMLElement>('#end-title');
-const endCopy = document.querySelector<HTMLElement>('#end-copy');
-const newGameButton = document.querySelector<HTMLButtonElement>('#end-new-game');
-
-if (!boardElement || !scoreElement || !bestElement || !messageElement ||
-    !restartButton || !endDialog || !endTitle || !endCopy || !newGameButton) {
-  throw new Error('Game UI is incomplete.');
+function requireElement<T extends HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`Required game UI element not found: ${selector}`);
+  return element;
 }
+
+const boardElement = requireElement<HTMLDivElement>('#game-board');
+const scoreElement = requireElement<HTMLElement>('#score');
+const bestElement = requireElement<HTMLElement>('#best-score');
+const messageElement = requireElement<HTMLElement>('#game-status');
+const restartButton = requireElement<HTMLButtonElement>('#restart-button');
+const endDialog = requireElement<HTMLElement>('#end-dialog');
+const endTitle = requireElement<HTMLElement>('#end-title');
+const endCopy = requireElement<HTMLElement>('#end-copy');
+const newGameButton = requireElement<HTMLButtonElement>('#end-new-game');
 
 const bestScore = loadBestScore();
 let state: GameState = { ...createNewGame(), bestScore };
