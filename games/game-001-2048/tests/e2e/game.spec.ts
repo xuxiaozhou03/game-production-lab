@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; pointersTotal: number; touchEnabled: boolean };
       getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
     };
     __touchProbe?: { start: number; move: number; end: number; lastX: number; lastY: number };
@@ -108,8 +108,10 @@ test('supports a real touch drag on Pixel 7 emulation', async ({ page }, testInf
   await page.goto('/?fixture=merge');
   await expect(page.locator('#game-root canvas')).toBeVisible();
   await touchDragCell(page, [0, 0], [2, 2]);
-  await expect.poll(() => page.evaluate(() => window.__gameDebug!.getSnapshot().values[2][2])).toBe(4);
   const snapshot = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+  const probe = await page.evaluate(() => window.__touchProbe);
+  console.log('touch diagnostics', { snapshot, probe });
+  expect(snapshot.values[2][2]).toBe(4);
   expect(snapshot.values[0][0]).toBe(0);
   expect(snapshot.score).toBe(4);
 });
