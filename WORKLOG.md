@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Game 001 design approved; implementation not started.
+**Stage:** Game 001 first implementation committed; CI verification in progress.
 
 ## Milestones
 
@@ -13,7 +13,7 @@
 | Research candidate audiences and game opportunities | Complete (initial desk research) | `docs/RESEARCH_GAME_001.md`; market evidence and limitations recorded |
 | Select first game concept | Complete (engineering experiment) | 2048 selected for bounded scope and deterministic testability; rationale in research note |
 | Write Game 001 design document | Complete | `docs/GDD_GAME_001_2048.md` committed |
-| Build first playable slice | Not started | Browser-playable prototype and test results |
+| Create Game 001 project scaffold and first implementation | In progress | `games/game-001-2048/`; core rules, Phaser scene, UI, persistence and test suites committed; CI result pending |
 | Complete, playtest, and release first game | Not started | Release build, automated checks, and human playtest record |
 | Review and generalize production workflow | Not started | Retrospective with evidence-backed reusable practices |
 
@@ -31,7 +31,7 @@
 
 ## Next action
 
-Inspect the repository's current dependency, Node and deployment conventions. Then create the Game 001 project scaffold and implement the pure rules module with unit tests.
+Review the first CI run, fix any failures, then complete browser playtesting and polish the interaction. Inspect GitHub Pages settings before enabling deployment.
 
 ## Update convention
 
