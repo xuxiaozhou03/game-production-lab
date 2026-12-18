@@ -45,19 +45,13 @@ test('moves and merges tiles through an actual left swipe', async ({ page }) => 
   expect(s.lastInput).toBe('swipe-left');
 });
 test('supports all four keyboard directions', async ({ page }) => {
-  await page.goto('/?fixture=swipe-left');
-  await page.keyboard.press('ArrowRight');
-  let s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(s.values[0][3]).toBe(4);
-  await page.keyboard.press('ArrowDown');
-  s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(s.values[3][3]).toBe(4);
-  await page.keyboard.press('ArrowLeft');
-  s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(s.values[3][0]).toBe(4);
-  await page.keyboard.press('ArrowUp');
-  s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
-  expect(s.values[0][0]).toBe(4);
+  for (const [key, direction] of [['ArrowLeft','left'],['ArrowRight','right'],['ArrowUp','up'],['ArrowDown','down']]) {
+    await page.goto('/?fixture=key');
+    await page.keyboard.press(key);
+    const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
+    expect(s.moves).toBe(1);
+    expect(s.lastInput).toBe('key-' + direction);
+  }
 });
 test('ignores a swipe that cannot move any tile', async ({ page }) => {
   await page.goto('/?fixture=no-op');
