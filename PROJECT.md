@@ -133,7 +133,7 @@ Update these records when a milestone changes state. Keep them concise and usefu
 
 ## First experiment
 
-The first experiment should be a small browser-based 2D game, primarily rule- and interaction-driven, with limited asset demands. The genre and concept are intentionally undecided until research and concept comparison are complete.
+The first experiment should be a small browser-based 2D game, primarily rule- and interaction-driven, with limited asset demands. The first selected experiment is a 2048-style number-merging puzzle, chosen for bounded scope and deterministic rule testing. This is an engineering workflow experiment, not yet a validated commercial opportunity.
 
 The first game must be complete enough to test whether this workflow can produce something people enjoy—not just whether it can produce code that runs.
 
