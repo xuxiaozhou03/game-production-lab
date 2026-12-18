@@ -11,6 +11,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  // Live Pages checks are reserved for the manually dispatched production workflow.
+  ...(deployedBaseUrl ? {} : { testIgnore: ['**/live-experience.spec.ts'] }),
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-pixel', use: { ...devices['Pixel 7'] } },

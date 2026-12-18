@@ -3,6 +3,8 @@ import { BOARD_SIZE, attemptMove, createEmptyBoard, createNewGame, type Directio
 import { loadBestScore, saveBestScore } from './game/storage';
 import './style.css';
 
+const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+
 const COLORS: Record<number, { fill: number; text: string }> = {
   2: { fill: 0xeee4da, text: '#51483f' }, 4: { fill: 0xede0c8, text: '#51483f' },
   8: { fill: 0xf2b179, text: '#ffffff' }, 16: { fill: 0xf59563, text: '#ffffff' },
@@ -12,7 +14,12 @@ const COLORS: Record<number, { fill: number; text: string }> = {
   2048: { fill: 0xedc22e, text: '#ffffff' },
 };
 interface BoardMetrics { x: number; y: number; size: number; cell: number; gap: number }
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+function configureSceneCamera(scene: Phaser.Scene): void {
+  // The backing canvas is DPR-sized, but scene coordinates stay in CSS pixels.
+  // Match the camera viewport to those logical coordinates before applying DPR zoom.
+  scene.cameras.main.setViewport(0, 0, scene.scale.width / pixelRatio, scene.scale.height / pixelRatio);
+  scene.cameras.main.setZoom(pixelRatio);
+}
 const gameRoot = document.getElementById('game-root');
 if (!gameRoot) throw new Error('Missing #game-root game container.');
 function getGameSize(): { width: number; height: number } {
@@ -47,7 +54,7 @@ class NumberMergeScene extends Phaser.Scene {
   constructor() { super('Gameplay'); }
 
   create(): void {
-    this.cameras.main.setZoom(pixelRatio);
+    configureSceneCamera(this);
     this.bestScore = loadBestScore();
     this.state = createNewGame(Math.random, this.bestScore);
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -301,7 +308,7 @@ class BootScene extends Phaser.Scene {
 class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
   preload(): void {
-    this.cameras.main.setZoom(pixelRatio);
+    configureSceneCamera(this);
     const width = this.scale.width / pixelRatio, height = this.scale.height / pixelRatio;
     this.add.rectangle(0, 0, width, height, 0x171b24).setOrigin(0);
     this.add.text(width / 2, height * 0.42, '2048', {
@@ -318,7 +325,7 @@ class PreloadScene extends Phaser.Scene {
 class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
   create(): void {
-    this.cameras.main.setZoom(pixelRatio);
+    configureSceneCamera(this);
     const w = this.scale.width / pixelRatio, h = this.scale.height / pixelRatio;
     const root = document.getElementById('game-root');
     if (root) { root.dataset.gameReady = 'true'; root.dataset.gameScreen = 'menu'; }
