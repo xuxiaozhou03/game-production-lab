@@ -35,12 +35,21 @@ jobs:
       - name: Install Game 001 dependencies
         working-directory: games/game-001-2048
         run: npm install
-      - name: Run Game 001 unit tests
+      - name: Run Game 001 typecheck
+        working-directory: games/game-001-2048
+        run: npm run typecheck
+      - name: Run Game 001 gameplay unit tests
         working-directory: games/game-001-2048
         run: npm test
       - name: Build Game 001
         working-directory: games/game-001-2048
         run: npm run build
+      - name: Install Playwright Chromium
+        working-directory: games/game-001-2048
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile gameplay acceptance tests
+        working-directory: games/game-001-2048
+        run: npm run test:e2e
       - name: Assemble Pages site
         run: |
           mkdir -p _site/games/2048
