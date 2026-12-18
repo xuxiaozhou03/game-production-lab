@@ -55,6 +55,7 @@ class NumberMergeScene extends Phaser.Scene {
   private moves = 0;
   private statusText = '向任意方向滑动，合并相同数字。';
   private reducedMotion = false;
+  private mergedTileIds = new Set<string>();
   private audioContext: AudioContext | null = null;
   constructor() { super('Gameplay'); }
 
@@ -139,6 +140,15 @@ class NumberMergeScene extends Phaser.Scene {
       this.renderGame();
       return;
     }
+    const previousBoard = this.state.board;
+    this.mergedTileIds = new Set<string>();
+    for (const row of result.state.board) {
+      for (const tile of row) {
+        if (!tile) continue;
+        const previous = previousBoard.flat().find((candidate) => candidate?.id === tile.id);
+        if (previous && tile.value > previous.value) this.mergedTileIds.add(tile.id);
+      }
+    }
     this.state = result.state;
     this.moves += 1;
     this.bestScore = Math.max(this.bestScore, this.state.score);
@@ -186,7 +196,7 @@ class NumberMergeScene extends Phaser.Scene {
         board.fillStyle(0xcfc4b8, 1);
         board.fillRoundedRect(x, y, cell, cell, 6);
         const tile = this.state.board[row][col];
-        if (tile) this.drawTile(tile.value, row, col, animate && tile.id === 'tile-' + (this.state.nextTileId - 1));
+        if (tile) this.drawTile(tile.value, row, col, animate && tile.id === 'tile-' + (this.state.nextTileId - 1), this.mergedTileIds.has(tile.id));
       }
     }
     this.add.text(width / 2, boardY + size + 24, this.statusText, {
@@ -205,6 +215,7 @@ class NumberMergeScene extends Phaser.Scene {
         .setStrokeStyle(4, 0xffe28a, 0.8).setDepth(20);
       this.tweens.add({ targets: pulse, scale: 2.4, alpha: 0, duration: 260, onComplete: () => pulse.destroy() });
     }
+    this.mergedTileIds.clear();
     scaleSceneContents(this);
   }
   private publishGameState(): void {
@@ -234,12 +245,19 @@ class NumberMergeScene extends Phaser.Scene {
   private drawScoreCard(x: number, y: number, label: string, value: number): void {
     const card = this.add.container(x, y);
     card.add([
-      this.add.rectangle(0, 0, 136, 58, 0x3b414b, 1).setStrokeStyle(1, 0x5b626e),
-      this.add.text(0, -13, label, { fontFamily: 'Arial, sans-serif', fontSize: '11px', color: '#c5bdb2' }).setOrigin(0.5),
-      this.add.text(0, 10, String(value), { fontFamily: 'Arial, sans-serif', fontSize: '21px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5),
+      this.add.rectangle(0, 3, 142, 66, 0x090c12, 0.42).setOrigin(0.5),
+      this.add.rectangle(0, 0, 142, 64, 0x292f39, 1).setStrokeStyle(2, 0x6e6043, 1),
+      this.add.rectangle(0, -29, 132, 3, 0xe9bd4c, 0.95),
+      this.add.text(0, -13, label === '得分' ? 'SCORE' : 'BEST', {
+        fontFamily: 'Arial, sans-serif', fontSize: '10px', fontStyle: 'bold',
+        color: '#d7b96c', letterSpacing: 2,
+      }).setOrigin(0.5),
+      this.add.text(0, 13, String(value), {
+        fontFamily: 'Arial, sans-serif', fontSize: '23px', fontStyle: 'bold', color: '#fff4d5',
+      }).setOrigin(0.5),
     ]);
   }
-  private drawTile(value: number, row: number, col: number, animate: boolean): void {
+  private drawTile(value: number, row: number, col: number, animate: boolean, merged = false): void {
     const { x, y, cell, gap } = this.metrics;
     const left = x + gap + col * (cell + gap);
     const top = y + gap + row * (cell + gap);
@@ -251,20 +269,41 @@ class NumberMergeScene extends Phaser.Scene {
       fontFamily: 'Arial, sans-serif', fontSize: fontSize + 'px', fontStyle: 'bold', color: color.text,
     }).setOrigin(0.5);
     tile.add([bg, label]);
-    if (animate && !this.reducedMotion) {
-      tile.setScale(0.72);
-      this.tweens.add({ targets: tile, scale: 1, duration: 150, ease: 'Back.Out' });
+    if ((animate || merged) && !this.reducedMotion) {
+      tile.setScale(merged ? 0.58 : 0.72);
+      this.tweens.add({
+        targets: tile, scale: 1, duration: merged ? 260 : 170, ease: 'Back.Out',
+      });
+      if (merged) {
+        const halo = this.add.circle(left + cell / 2, top + cell / 2, cell * 0.46, 0xffe28a, 0.24)
+          .setStrokeStyle(3, 0xffefb0, 0.95).setDepth(8);
+        this.tweens.add({
+          targets: halo, scale: 1.65, alpha: 0, duration: 300, ease: 'Cubic.Out',
+          onComplete: () => halo.destroy(),
+        });
+        this.tweens.add({ targets: bg, alpha: 0.55, duration: 75, yoyo: true, repeat: 1 });
+      }
     }
   }
   private addButton(label: string, x: number, y: number, width: number, onClick: () => void): void {
     const button = this.add.container(x - width / 2, y - 24);
-    const bg = this.add.rectangle(width / 2, 24, width, 48, 0x4b535f, 1).setStrokeStyle(1, 0x7d8795);
-    const text = this.add.text(width / 2, 24, label, {
-      fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#ffffff',
+    const shadow = this.add.rectangle(width / 2, 28, width, 48, 0x090b10, 0.65);
+    const bg = this.add.rectangle(width / 2, 23, width, 48, 0xd5a72e, 1)
+      .setStrokeStyle(2, 0xffe28a, 1);
+    const shine = this.add.rectangle(width / 2, 5, width - 12, 3, 0xfff0b5, 0.8);
+    const text = this.add.text(width / 2, 23, label, {
+      fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#352b1d',
+      stroke: '#fff0bd', strokeThickness: 0.25,
     }).setOrigin(0.5);
-    button.add([bg, text]).setSize(width, 48);
+    button.add([shadow, bg, shine, text]).setSize(width, 48);
+    // Explicit local hit area covers the complete visible button, not just its label.
     button.setInteractive(new Phaser.Geom.Rectangle(0, 0, width, 48), Phaser.Geom.Rectangle.Contains);
-    button.on('pointerdown', onClick);
+    button.on('pointerdown', () => {
+      button.setScale(0.97);
+      this.tweens.add({ targets: button, scale: 1, duration: 110, ease: 'Back.Out' });
+      onClick();
+    });
+    button.on('pointerout', () => button.setScale(1));
   }
   private drawEndOverlay(width: number, height: number): void {
     this.add.rectangle(width / 2, height / 2, width, height, 0x090b0f, 0.78).setDepth(50);
