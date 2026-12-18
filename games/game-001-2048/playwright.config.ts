@@ -4,10 +4,22 @@ export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
   reporter: 'list',
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  projects: [
+    {
+      name: 'desktop-chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'mobile-chromium',
+      use: { ...devices['Pixel 7'] },
+    },
+  ],
   use: {
     baseURL: 'http://127.0.0.1:4173',
-    ...devices['Desktop Chrome'],
-    channel: 'chrome',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   webServer: {
     command: 'npm run dev -- --port 4173',
