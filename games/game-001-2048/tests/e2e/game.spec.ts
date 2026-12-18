@@ -41,11 +41,14 @@ test('shows a classic 2048 title screen before starting', async ({ page }, info)
   await page.goto('/');
   await expect(page.locator('#game-root canvas')).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(false);
+  const canvasRect = await page.locator('canvas').boundingBox();
   const viewport = page.viewportSize()!;
+  const startX = (canvasRect?.x ?? 0) + (canvasRect?.width ?? viewport.width) / 2;
+  const startY = (canvasRect?.y ?? 0) + (canvasRect?.height ?? viewport.height) * 0.77;
   if (info.project.name === 'mobile-pixel') {
-    await page.touchscreen.tap(viewport.width / 2, viewport.height * 0.77);
+    await page.touchscreen.tap(startX, startY);
   } else {
-    await page.mouse.click(viewport.width / 2, viewport.height * 0.77);
+    await page.mouse.click(startX, startY);
   }
   await expect.poll(() => page.evaluate(() => Boolean(window.__gameDebug))).toBe(true);
   const s = await page.evaluate(() => window.__gameDebug!.getSnapshot());
