@@ -21,6 +21,7 @@ test('production bundle renders a visible game and starts a real round', async (
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await startGame(page);
+  await expect(page).toHaveTitle(/2048/);
   const board = await readBoard(page);
   expect(board).toHaveLength(4);
   expect(board.flat().filter(Boolean)).toHaveLength(2);
