@@ -130,10 +130,10 @@ class NumberMergeScene extends Phaser.Scene {
     const width = this.scale.width;
     const height = this.scale.height;
     const safeWidth = Math.max(240, width - 28);
-    const size = Math.min(safeWidth, Math.max(220, height - 300), 520);
+    const size = Math.min(safeWidth, Math.max(210, height - 360), 520);
     const gap = Math.max(6, Math.round(size * 0.022));
     const cell = (size - gap * 5) / BOARD_SIZE;
-    const boardY = Math.max(150, Math.min(height - size - 112, height * 0.32));
+    const boardY = Math.max(144, Math.min(height - size - 144, height * 0.31));
     const boardX = (width - size) / 2;
     this.metrics = { x: boardX, y: boardY, size, cell, gap };
     this.children.removeAll(true);
