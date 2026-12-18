@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 declare global {
   interface Window {
     __gameDebug?: {
-      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; moves: number };
+      getSnapshot: () => { values: number[][]; score: number; phase: string; lastInput: string; moves: number; statusText: string };
       getBoardRect: () => { x: number; y: number; size: number; cell: number; gap: number };
     };
   }
@@ -61,6 +61,7 @@ test('ignores a swipe that cannot move any tile', async ({ page }) => {
   expect(after.moves).toBe(before.moves);
   expect(after.score).toBe(before.score);
   expect(after.values).toEqual(before.values);
+  expect(after.statusText).toContain('无法移动');
 });
 test('keeps the board sharp at mobile device pixel ratio and narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
