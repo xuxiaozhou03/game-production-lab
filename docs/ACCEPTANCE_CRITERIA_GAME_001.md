@@ -140,12 +140,12 @@ The fixture may be a test-only initialization hook or seeded test URL/configurat
 **When** they select a source tile, navigate to a destination, and confirm  
 **Then** the same movement, merge, and rejection rules apply and visible state matches pointer interaction.
 
-### P19 — Mobile viewport and touch
-**Given** a mobile portrait viewport  
-**When** the player performs a touch drag to an empty or equal-valued cell  
-**Then** the expected action occurs, board remains within viewport, and page scrolling does not interrupt the drag.
+### P19 — Mobile portrait viewport and touch-first play
+**Given** common mobile portrait viewports, including a notched phone safe area  
+**When** the player performs touch drags to empty and equal-valued cells  
+**Then** actions resolve correctly, the full board and essential controls remain visible and usable, there is no horizontal overflow, and page scrolling/pull-to-refresh does not interrupt a board drag.
 
-### P20 — Rapid repeated input
+### P20 — Rapid repeated touch input
 **Given** a move/merge animation is resolving  
 **When** the player attempts additional rapid drags  
 **Then** input is serialized or safely ignored; no tile is duplicated, lost, merged twice, or spawned twice.
@@ -196,7 +196,7 @@ Automation cannot establish fun or intuitiveness. Before public release, observe
 - Do they understand empty-cell moves and equal-tile merges without coaching?
 - Do they understand why different-valued drops are rejected?
 - Is the 2048 victory and new-game prompt clear?
-- Is dragging accurate and satisfying on mouse and touch?
+- Is touch dragging accurate and satisfying on real phones, including different screen sizes and safe areas?
 - Do they want to play another round?
 
 Record observations and resulting changes in the Game 001 playtest log.
