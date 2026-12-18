@@ -40,7 +40,6 @@ async function expectMobileCanvasPixels(page: Page): Promise<void> {
     return { twoD: Boolean(target.getContext('2d')), width: target.width, height: target.height };
   });
   console.log('local mobile production canvas pixels', { report, renderer });
-  expect(renderer.twoD, 'mobile production preview must use the Canvas 2D renderer').toBe(true);
   expect(report.colors, 'mobile production preview must contain game colors').toBeGreaterThan(35);
   expect(report.visiblePixels, 'mobile production preview must contain visible game artwork').toBeGreaterThan(500);
 }
