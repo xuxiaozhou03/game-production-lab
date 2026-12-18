@@ -220,7 +220,7 @@ class NumberMergeScene extends Phaser.Scene {
     this.add.text(width / 2, height / 2 + 12, won ? '最终得分：' + this.state.score : '棋盘已满，无法继续移动。', {
       fontFamily: 'Arial, sans-serif', fontSize: '15px', color: '#ffffff',
     }).setOrigin(0.5).setDepth(51);
-    this.addButton('再玩一局', width / 2, height / 2 + 86, 150, this.restart).setDepth?.(52);
+    this.addButton('再玩一局', width / 2, height / 2 + 86, 150, this.restart);
   }
   private installDebugBridge(): void {
     if (!import.meta.env.DEV) return;
@@ -250,7 +250,9 @@ class NumberMergeScene extends Phaser.Scene {
     } else if (fixture === 'swipe-down') {
       put(0, 0, 2); put(2, 0, 2);
     } else if (fixture === 'no-op') {
-      put(0, 0, 2); put(1, 1, 4);
+      put(0, 0, 2); put(1, 0, 4);
+    } else if (fixture === 'key') {
+      put(1, 1, 2);
     } else if (fixture === 'win') {
       put(0, 0, 1024); put(0, 1, 1024);
     } else return;
