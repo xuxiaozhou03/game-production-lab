@@ -1,5 +1,3 @@
-import { isValidBoard, type Board } from './logic';
-
 const BEST_KEY = 'gpl-game-001-drag-merge-best-v1';
 
 export function loadBestScore(storage: Storage = window.localStorage): number {
@@ -17,8 +15,4 @@ export function saveBestScore(score: number, storage: Storage = window.localStor
   } catch {
     // Best-score persistence is optional and must never block play.
   }
-}
-
-export function isPersistableBoard(value: unknown): value is Board {
-  return isValidBoard(value);
 }
