@@ -57,7 +57,7 @@ Use [Platform Adaptation Template](templates/platform-adaptation/README.md) for 
 - `docs/production-standards/` — mobile, visual, asset and platform standards.
 - `docs/` — research, GDDs, decisions, playtests and acceptance criteria.
 - `games/` — individual game projects.
-- `templates/h5-game/` — H5 starter architecture contract; not yet a claimed executable starter.
+- `templates/h5-game/` — runnable Phaser 4 + TypeScript + Vite starter with sample gameplay and Playwright tests.
 - `templates/platform-adaptation/` — per-platform implementation and acceptance plan.
 - `shared/` — only proven reusable code/assets.
 - `portal/` — Pages game catalogue.

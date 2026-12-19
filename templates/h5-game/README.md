@@ -1,63 +1,48 @@
-# H5 Game Starter Template — Specification
+# H5 Game Starter — Runnable Phaser 4 project
 
-This folder defines the intended reusable starter contract. It is not a claim that a complete runnable starter implementation already exists. Promote executable starter code here only after it has been extracted from a real game, tested and shown to reduce delivery cost.
+This is an executable, mobile-first H5 game starter, not just an architecture specification. It contains a small replaceable tap-target example to demonstrate scene flow, touch/pointer input, game feedback, deterministic E2E interaction and screenshot artifacts. Replace the example mechanic and art direction when starting a real game.
 
-## Intended baseline
+## Run locally
 
-- Mobile-first portrait canvas/game viewport by default.
-- A game engine selected for the game (Phaser is the current H5 candidate, not a universal mandate).
-- TypeScript where it improves maintainability.
-- Explicit Boot/Preload/Menu/Gameplay/Pause/Result scenes or equivalent state flow.
-- Game loop and input handled by the game runtime, not a website component tree.
-- Runtime-independent rules/configuration separated from renderer and browser APIs where useful.
-- Asset manifest with source files and optimized runtime exports.
-- Audio service that handles user-gesture unlock, mute and platform limitations.
-- Save service behind a narrow interface.
-- Responsive viewport, safe areas, reduced-motion behavior and performance budgets.
-- Deterministic fixtures/seeds for tests, disabled in production.
-
-## Expected project shape
-
-```text
-game-name/
-  design/
-    GDD.md
-    ART_DIRECTION.md
-    ACCEPTANCE.md
-    PLAYTESTS.md
-  assets/
-    source/
-    runtime/
-    audio/
-    manifest.json
-  src/
-    core/          # portable rules/state/config only
-    runtime/
-      h5/          # browser-specific renderer/input/audio/storage
-    scenes/
-    services/
-  tests/
-    unit/
-    e2e/
-    visual/
-  package.json
-  README.md
+```bash
+npm install
+npx playwright install chromium
+npm run dev
 ```
 
-Adapt the structure to the game; do not create empty abstraction layers just to match this tree.
+Open the local Vite URL on a phone or desktop browser. The game is rendered by Phaser on a canvas; this is not a website UI template.
 
-## Required scripts (adapt names to the chosen stack)
+## Verify
 
-- typecheck
-- unit tests
-- production build
-- browser E2E against development server
-- browser E2E against production build
-- visual fixture capture / comparison
-- aggregate CI command
+```bash
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+# Full local gate sequence:
+npm run test:ci
+```
 
-## Acceptance requirements
+Playwright runs desktop Chromium and Pixel 7 emulation projects. It verifies the title scene, starts a game, hits targets through pointer input on desktop and touchscreen taps in mobile emulation, reaches the result scene, and checks a narrow viewport. It captures title, gameplay and result screenshots under `test-results/visual/`; CI uploads these with the Playwright report and traces.
 
-See [Production Workflow](../../docs/production-process/PRODUCTION_WORKFLOW.md), [Quality Gate Checklist](../../docs/production-process/QUALITY_GATE_CHECKLIST.md), and [Mobile-First Standard](../../docs/production-standards/MOBILE_FIRST.md).
+Emulation is not physical-device certification. Test touch, audio, safe areas, lifecycle, performance and readability on actual target phones before release.
 
-A template is considered reusable only after a second game has used it successfully and the retrospective identifies which parts were genuinely reusable.
+## Replace the example
+
+1. Complete M0/M1 design and visual approval before expanding implementation.
+2. Replace the example scenes in `src/main.ts` with the game's own scene modules.
+3. Put deterministic rules/state in `src/core/` when they can remain independent of Phaser/browser APIs.
+4. Put source art and optimized runtime exports under `assets/source` and `assets/runtime`; maintain `assets/manifest.json`.
+5. Add unit tests for game rules and E2E tests for player-visible outcomes.
+6. Extend screenshot states and performance budgets for the real game.
+7. Implement platform-specific runtime adapters separately for WeChat, Douyin and other targets.
+
+## Current example loop
+
+Title → tap a target ten times → result → play again. The example is intentionally disposable; it is not a prescribed game genre or art direction.
+
+## CI
+
+The repository workflow `.github/workflows/h5-starter.yml` runs typecheck, unit tests, production build and Playwright desktop/mobile-emulation tests when this template changes. It uploads screenshots and traces as workflow artifacts.
+
+See the production process and acceptance standards in `../../docs/production-process/` and `../../docs/production-standards/`.
