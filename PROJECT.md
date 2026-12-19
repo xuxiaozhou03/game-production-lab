@@ -150,6 +150,11 @@ The first experiment should answer:
 
 Only generalize the production system after the experiment provides evidence.
 
+## Operational production workflow
+
+The detailed, mandatory M0–M8 production sequence, milestone evidence and PR checklist are maintained in [Production Workflow](docs/production-process/PRODUCTION_WORKFLOW.md). Every new game must complete M0 discovery and M1 design/visual approval before broad implementation. Visual direction and AI asset production follow [Visual Art Direction](docs/production-standards/VISUAL_ART_DIRECTION.md) and [AI Asset Pipeline](docs/production-standards/AI_ASSET_PIPELINE.md); milestone exits use the [Quality Gate Checklist](docs/production-process/QUALITY_GATE_CHECKLIST.md).
+
+For this lab, ChatGPT in the web app is the creative/engineering workspace; the monorepo is the source of truth; GitHub Actions + Pages provide repeatable H5 build, test and playable review. H5 is the default validation target when useful, but not a mandatory intermediate for every release. The final target may be WeChat, Douyin or another platform, each with its own runtime implementation and official-tool/real-device acceptance.
 
 ## Game-first and cross-platform implementation principle
 

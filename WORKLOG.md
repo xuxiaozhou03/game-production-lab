@@ -1,44 +1,51 @@
-# Work Log
+# Project Work Log
 
 ## Current stage
 
-**Stage:** Game 001 is being rebuilt as a Phaser 4.3.0 canvas game on feat/game-001-phaser-drag-merge. PR #3 was closed without merging. The frozen drag-and-drop Number Merge specification remains authoritative. Draft PR #5 contains the new implementation. GitHub Actions passed on commit 7667526; real-phone playtesting remains pending.
+**Stage:** Production workflow v1 is being formalized in branch `docs/game-production-pipeline-v1`. Game 001 (classic directional 2048) is frozen as the initial H5 engineering sample. The workflow upgrade is documentation and reusable process scaffolding; it does not change the 2048 gameplay implementation.
 
-## Milestones
+## Current status
 
-| Milestone | Status | Acceptance evidence |
+| Workstream | Status | Evidence / notes |
 | --- | --- | --- |
-| Establish lab mission and principles | Complete | README and PROJECT charter |
-| Define reusable game design template | Complete | docs/GAME_DESIGN_TEMPLATE.md |
-| Research candidate audiences and game opportunities | Complete (initial desk research) | docs/RESEARCH_GAME_001.md |
-| Original directional-slide prototype | Superseded / incorrect mechanic | Existing code and PR #1; not acceptance evidence for the intended game |
-| Freeze drag-and-drop Number Merge rules | Updated | docs/GDD_GAME_001_2048.md v1.1 |
-| Define observable acceptance criteria and Playwright scenarios | Updated | docs/ACCEPTANCE_CRITERIA_GAME_001.md; tests not implemented yet |
-| Implement new game logic and UI | In progress | Draft PR #5; Phaser canvas implementation on feat/game-001-phaser-drag-merge |
-| Run unit tests and real-interaction Playwright tests | Complete | GitHub Actions run 50317848685 passed on commit 7667526; desktop, mobile emulation and touch drag verified |
-| Human playtest and release | Not started | Human observations, verified build and deployment required |
-| Review and generalize production workflow | Not started | Evidence-backed retrospective |
+| Game-first and mobile-first principles | Established | `PROJECT.md`, `docs/production-standards/GAME_FIRST_CROSS_PLATFORM.md`, `MOBILE_FIRST.md` |
+| Classic 2048 H5 sample | Frozen | `games/game-001-2048/`; traditional four-direction swipe rules |
+| Core rules and browser acceptance | Implemented | Unit tests and Playwright gameplay tests in Game 001 |
+| H5 Pages pipeline | Implemented | `.github/workflows/deploy-pages.yml`, `game-001-2048.yml`, `production-experience.yml` |
+| Production workflow v1 | In progress | `docs/production-process/PRODUCTION_WORKFLOW.md` |
+| Visual art direction standard | Added in this branch | `docs/production-standards/VISUAL_ART_DIRECTION.md` |
+| AI asset pipeline standard | Added in this branch | `docs/production-standards/AI_ASSET_PIPELINE.md` |
+| Quality gate checklist | Added in this branch | `docs/production-process/QUALITY_GATE_CHECKLIST.md` |
+| H5 starter contract | Added in this branch; executable template not yet extracted | `templates/h5-game/README.md` |
+| Platform adaptation template | Added in this branch | `templates/platform-adaptation/README.md` |
+| Real-device validation | Pending | Playwright mobile emulation is not physical-device certification |
+| Game 002 | Not started | Must begin with M0/M1, not implementation |
 
-## Current decisions
+## Game 001 freeze decision
 
-- Game 001 is an individual-tile drag-and-drop merge puzzle, not classic directional-slide 2048.
-- Any tile can be dragged to any empty cell or any equal-valued tile anywhere on the board; adjacency is not required.
-- Different-valued occupied destinations, dropping outside the board, and dropping on the source are invalid/no-op.
-- Every successful move or merge spawns one new tile if an empty cell exists; distribution is 90% 2 and 10% 4.
-- A merge doubles the value at the destination, clears the source, and adds the resulting value to score.
-- No chain merge occurs.
-- Reaching 2048 ends the current run and prompts a new game; no continue option.
-- Game over requires a full board with no equal-valued pair anywhere.
-- Restart resets the run and preserves best score.
-- Mobile portrait and touch-first interaction are primary requirements; mouse and accessible keyboard support are secondary compatibility/accessibility requirements.
-- H5 uses Phaser 4.3.0 + TypeScript + Vite; game rules remain in plain TypeScript independent from Phaser and browser APIs.
-- Playwright must exercise real rendered UI interactions and assert visible outcomes. A page-load smoke test is insufficient.
-- Keep one GitHub Monorepo and one GitHub Pages portal. Do not create a separate repository for this game.
+- Preserve the classic 4×4 directional-slide 2048 rules and current H5 implementation.
+- Preserve the current Phaser scene/runtime, touch input, sound controls, haptic attempt and automated tests.
+- Do not add features or undertake another visual redesign as part of the process upgrade.
+- Fix only correctness, security, build, deployment or release-blocking defects; keep any such fix narrowly scoped and tested.
+- Do not describe mocked vibration as physical haptics or scheduled audio as confirmed audible playback.
+- Keep the existing Pages URL and portal entry.
 
-## Next action
+Latest recorded main revision: `efc169d9413c0dcfec4ca929c58b7026863418bf`. The merge-triggered Quality Gates and Pages deployment/production smoke were reported successful in workflow run `50417555363` and `50417555349`. Real iOS/Android device validation remains separate.
 
-Run real-phone touch playtests, review the draft PR and record device evidence. Do not merge or publish until the new implementation is reviewed and accepted.
+## Production workflow decision
+
+New games follow M0 Discover → M1 Design/visual approval → M2 playable vertical slice → M3 complete game → M4 automated verification → M5 human playtest → M6 H5 release → M7 platform adaptation/delivery → M8 retrospective.
+
+H5 is the default validation surface when it adds value, not a mandatory intermediate architecture. We reuse rules, data, assets and design; each target platform gets its own supported runtime integration and acceptance.
+
+## Next actions
+
+1. Review and merge the production workflow documentation PR after checking its contents.
+2. Use the workflow to create a reusable, executable H5 starter only after extracting proven patterns from Game 001 and validating it.
+3. Before Game 002 coding, complete M0 and M1, including approved gameplay key art and asset plan.
+4. Add visual screenshot fixtures and reporting to CI incrementally; do not turn subjective art approval into a misleading pass/fail metric.
+5. Schedule real-device H5 checks and later official WeChat/Douyin developer-tool checks for actual platform releases.
 
 ## Update convention
 
-When a milestone changes, update its status and link the relevant evidence. Record blockers and the next concrete action. Keep entries factual and concise.
+Keep this file factual. Update milestone states only when evidence exists. Link PRs, commits, Actions runs, captures and playtest records. Record blockers and one concrete next action.
