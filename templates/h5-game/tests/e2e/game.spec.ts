@@ -1,4 +1,24 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
+
+async function assertCanvasHasRenderedPixels(canvas: Locator): Promise<void> {
+  const image = PNG.sync.read(await canvas.screenshot());
+  const visibleColors = new Set<string>();
+  let visiblePixels = 0;
+
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    const red = image.data[offset];
+    const green = image.data[offset + 1];
+    const blue = image.data[offset + 2];
+    if (red + green + blue > 90) {
+      visiblePixels += 1;
+      visibleColors.add(`${red},${green},${blue}`);
+    }
+  }
+
+  expect(visibleColors.size, 'canvas should contain multiple rendered colors, not a blank frame').toBeGreaterThan(8);
+  expect(visiblePixels, 'canvas should contain a meaningful amount of visible game artwork').toBeGreaterThan(image.width * image.height * 0.003);
+}
 
 async function tap(page: Page, x: number, y: number, useTouch: boolean): Promise<void> {
   if (useTouch) await page.touchscreen.tap(x, y);
@@ -15,23 +35,26 @@ async function startGame(page: Page, useTouch: boolean): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__starterDebug?.getState().phase)).toBe('playing');
 }
 
-test('boots into a title scene and captures a visual fixture', async ({ page }, info) => {
+test('boots into a title scene and captures a non-blank visual fixture', async ({ page }, info) => {
   await page.goto('/');
   const canvas = page.locator('#game canvas');
   await expect(canvas).toBeVisible();
   await expect.poll(() => canvas.evaluate((node: HTMLCanvasElement) => node.width > 0 && node.height > 0)).toBe(true);
+  await assertCanvasHasRenderedPixels(canvas);
   await page.screenshot({ path: `test-results/visual/${info.project.name}-title.png` });
 });
 
 test('player completes the core loop with real pointer/touch taps', async ({ page }, info) => {
   const useTouch = info.project.name === 'mobile-pixel';
   await startGame(page, useTouch);
+  const canvas = page.locator('#game canvas');
+  await assertCanvasHasRenderedPixels(canvas);
   await page.screenshot({ path: `test-results/visual/${info.project.name}-gameplay.png` });
 
   for (let hit = 1; hit <= 10; hit += 1) {
     const target = await page.evaluate(() => window.__starterDebug?.getTarget());
     expect(target).not.toBeNull();
-    const box = await page.locator('#game canvas').boundingBox();
+    const box = await canvas.boundingBox();
     if (!box || !target) throw new Error('Missing canvas or target');
     await tap(
       page,
@@ -45,9 +68,10 @@ test('player completes the core loop with real pointer/touch taps', async ({ pag
   }
 
   await expect.poll(() => page.evaluate(() => window.__starterDebug?.getState().phase)).toBe('result');
+  await assertCanvasHasRenderedPixels(canvas);
   await page.screenshot({ path: `test-results/visual/${info.project.name}-result.png` });
 
-  const resultBox = await page.locator('#game canvas').boundingBox();
+  const resultBox = await canvas.boundingBox();
   if (!resultBox) throw new Error('Game canvas has no layout box');
   await tap(page, resultBox.x + resultBox.width / 2, resultBox.y + resultBox.height * 0.59, useTouch);
   await expect.poll(() => page.evaluate(() => window.__starterDebug?.getState().phase)).toBe('playing');
