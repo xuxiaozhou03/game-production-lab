@@ -41,7 +41,6 @@ export function pour(board: Board, from: number, to: number): MoveResult {
   const amount = Math.min(getTopRunLength(source), TUBE_CAPACITY - target.length);
   const color = source[source.length - 1];
   for (let i = 0; i < amount; i += 1) target.push(source.pop()!);
-  if (target.some((item) => item !== color)) throw new Error('Pour invariant violated');
   return { board: next, move: { from, to, amount } };
 }
 
