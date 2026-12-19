@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
 type Debug = { getState: () => { phase: string; level: number; board: string[][]; selected: number | null }; getTubePoint: (i: number) => { x: number; y: number } };
 async function tapLogical(page: Page, x: number, y: number): Promise<void> {
   const box = await page.locator('canvas').boundingBox();
@@ -15,16 +16,22 @@ async function tapTube(page: Page, index: number): Promise<void> {
 }
 test('boots into a visible playable garden game', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('canvas')).toBeVisible();
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __rainbowDebug?: Debug }).__rainbowDebug?.getState().phase)).toBe('title');
-  const pixels = await page.locator('canvas').evaluate((canvas) => {
-    const c = canvas as HTMLCanvasElement; const ctx = c.getContext('2d');
-    if (!ctx) return 0;
-    const data = ctx.getImageData(0, 0, c.width, c.height).data;
-    let varied = 0; for (let i = 0; i < data.length; i += 64) if (data[i] + data[i + 1] + data[i + 2] > 20) varied++;
-    return varied;
-  });
-  expect(pixels).toBeGreaterThan(100);
+
+  // Phaser renders through WebGL. Reading the canvas with getContext('2d') returns
+  // null (and WebGL's drawing buffer may be cleared between frames), so inspect
+  // the actual browser-composited canvas screenshot instead.
+  const screenshot = await canvas.screenshot();
+  const { data, width, height } = PNG.sync.read(screenshot);
+  let visiblePixels = 0;
+  for (let i = 0; i < data.length; i += 4 * 16) {
+    if (data[i + 3] > 0 && data[i] + data[i + 1] + data[i + 2] > 30) visiblePixels += 1;
+  }
+  expect(width).toBeGreaterThan(100);
+  expect(height).toBeGreaterThan(100);
+  expect(visiblePixels).toBeGreaterThan(100);
 });
 test('selects tubes, pours, undoes and restarts with real pointer input', async ({ page }) => {
   await page.goto('/');
