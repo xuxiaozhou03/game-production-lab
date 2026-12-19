@@ -51,7 +51,7 @@ class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
   create(): void {
-    const { width, height } = this.scale;
+    const { width } = this.scale;
     this.score = 0;
     this.phase = 'playing';
     this.add.text(width / 2, 86, 'TAP THE TARGET', {
