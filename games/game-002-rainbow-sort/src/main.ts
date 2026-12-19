@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import Phaser from 'phaser';
 import { cloneBoard, isCompletedTube, isSolved, pour, type Board, type Move } from './core/water-sort';
 import { LEVELS } from './levels/levels';
@@ -21,7 +22,7 @@ class RainbowScene extends Phaser.Scene {
   private tubes: Phaser.GameObjects.Container[] = [];
   private tubePoints: Array<{ x: number; y: number }> = [];
   private ui: Phaser.GameObjects.Container | null = null;
-  private sound = new SoundEffects();
+  private sfx = new SoundEffects();
   private soundOn = true;
 
   constructor() { super('Rainbow'); }
@@ -31,7 +32,7 @@ class RainbowScene extends Phaser.Scene {
     this.showTitle();
     this.publishDebug();
     this.scale.on('resize', () => this.scene.restart());
-    this.input.on('pointerdown', () => this.sound.unlock(), { once: true });
+    this.input.on('pointerdown', () => this.sfx.unlock(), { once: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { if (import.meta.env.DEV) delete window.__rainbowDebug; });
   }
 
