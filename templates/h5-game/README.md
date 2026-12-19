@@ -19,9 +19,11 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e
+# Full local gate sequence:
+npm run test:ci
 ```
 
-Playwright runs desktop Chromium and Pixel 7 emulation projects. It verifies the title scene, starts a game, hits targets through real pointer input, reaches the result scene, and checks a narrow viewport. It captures title/result screenshots under `test-results/visual/`; CI uploads these with the Playwright report.
+Playwright runs desktop Chromium and Pixel 7 emulation projects. It verifies the title scene, starts a game, hits targets through pointer input on desktop and touchscreen taps in mobile emulation, reaches the result scene, and checks a narrow viewport. It captures title, gameplay and result screenshots under `test-results/visual/`; CI uploads these with the Playwright report and traces.
 
 Emulation is not physical-device certification. Test touch, audio, safe areas, lifecycle, performance and readability on actual target phones before release.
 
