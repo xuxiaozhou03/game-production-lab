@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite/client" />
 import Phaser from 'phaser';
 import { cloneBoard, isCompletedTube, isSolved, pour, type Board, type Move } from './core/water-sort';
 import { LEVELS } from './levels/levels';
@@ -63,7 +64,7 @@ class RainbowScene extends Phaser.Scene {
     const plate = this.add.rectangle(0, 0, w, 48, enabled ? 0xfff7e8 : 0xe3d7c4, 1).setStrokeStyle(2, 0xb98e5e).setInteractive({ useHandCursor: enabled });
     const t = this.text(0, 0, label, 15, enabled ? '#654c35' : '#a99a85', true);
     c.add([plate, t]);
-    if (enabled) plate.on('pointerdown', () => { this.sound.unlock(); this.sound.play('tap'); action(); });
+    if (enabled) plate.on('pointerdown', () => { this.sfx.unlock(); this.sound.play('tap'); action(); });
     this.ui?.add(c);
     return c;
   }

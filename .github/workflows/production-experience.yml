@@ -1,0 +1,60 @@
+name: Manual Production Game Experience
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-experience-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live-experience:
+    name: Playwright against live GitHub Pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: games/game-001-2048
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Wait for production site
+        run: |
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error --output /dev/null \
+              https://xuxiaozhou03.github.io/game-production-lab/games/2048/; then
+              echo "Production URL is responding."
+              exit 0
+            fi
+            echo "Production URL not ready (attempt $attempt/18); retrying..."
+            sleep 10
+          done
+          echo "Production URL did not become available."
+          exit 1
+      - name: Run live production gameplay tests
+        env:
+          PLAYWRIGHT_BASE_URL: https://xuxiaozhou03.github.io/game-production-lab/games/2048/
+        run: npx playwright test --config=playwright.production.config.ts tests/e2e-production/live-experience.spec.ts
+      - name: Upload screenshots, traces and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-experience-${{ github.run_number }}
+          path: |
+            games/game-001-2048/test-results/
+            games/game-001-2048/playwright-report/
+          if-no-files-found: warn
+          retention-days: 14

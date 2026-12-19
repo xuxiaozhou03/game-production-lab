@@ -1,0 +1,102 @@
+name: Deploy Game Portal to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'portal/**'
+      - 'games/**'
+      - '.github/workflows/deploy-pages.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portal/**'
+      - 'games/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Game 001 dependencies
+        working-directory: games/game-001-2048
+        run: npm install
+      - name: Run Game 001 typecheck
+        working-directory: games/game-001-2048
+        run: npm run typecheck
+      - name: Run Game 001 gameplay unit tests
+        working-directory: games/game-001-2048
+        run: npm test
+      - name: Build Game 001
+        working-directory: games/game-001-2048
+        run: npm run build
+      - name: Install Playwright Chromium
+        working-directory: games/game-001-2048
+        run: npx playwright install --with-deps chromium
+      - name: Run development gameplay acceptance tests
+        working-directory: games/game-001-2048
+        run: npm run test:e2e
+      - name: Run production-build gameplay acceptance tests
+        working-directory: games/game-001-2048
+        run: npm run test:e2e:production
+      - name: Assemble Pages site
+        run: |
+          mkdir -p _site/games/2048
+          cp -R portal/. _site/
+          cp -R games/game-001-2048/dist/. _site/games/2048/
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  production-smoke:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Game 001 dependencies
+        working-directory: games/game-001-2048
+        run: npm install
+      - name: Install Playwright Chromium
+        working-directory: games/game-001-2048
+        run: npx playwright install --with-deps chromium
+      - name: Verify deployed game with production Playwright suite
+        working-directory: games/game-001-2048
+        env:
+          PLAYWRIGHT_BASE_URL: https://xuxiaozhou03.github.io/game-production-lab/games/2048/
+        run: npm run test:e2e:production

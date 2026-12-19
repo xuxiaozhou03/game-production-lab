@@ -1,0 +1,23 @@
+{
+  "name": "rainbow-sort",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run typecheck && vite build",
+    "test:e2e": "playwright test",
+    "test:ci": "npm run typecheck && npm test && npm run build && npm run test:e2e"
+  },
+  "dependencies": { "phaser": "4.3.0" },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.1",
+    "vitest": "3.2.4"
+  }
+}
