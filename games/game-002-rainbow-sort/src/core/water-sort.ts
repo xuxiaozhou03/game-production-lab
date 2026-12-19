@@ -39,7 +39,6 @@ export function pour(board: Board, from: number, to: number): MoveResult {
   const source = next[from];
   const target = next[to];
   const amount = Math.min(getTopRunLength(source), TUBE_CAPACITY - target.length);
-  const color = source[source.length - 1];
   for (let i = 0; i < amount; i += 1) target.push(source.pop()!);
   return { board: next, move: { from, to, amount } };
 }
