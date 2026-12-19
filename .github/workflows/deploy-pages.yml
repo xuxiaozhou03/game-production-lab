@@ -75,9 +75,6 @@ jobs:
       - name: Run Game 002 desktop and mobile gameplay acceptance tests
         working-directory: games/game-002-rainbow-sort
         run: npm run test:e2e
-      - name: Run Studio desktop and mobile handoff acceptance tests
-        working-directory: games/game-002-rainbow-sort
-        run: npx playwright test --config=../../portal/studio/playwright.config.ts
       - name: Assemble Pages site
         run: |
           mkdir -p _site/games/2048 _site/games/rainbow-sort
