@@ -35,7 +35,7 @@ class MenuScene extends Phaser.Scene {
       fontSize: '23px', fontStyle: 'bold', color: '#10251f',
     }).setOrigin(0.5);
     button.on('pointerdown', () => this.scene.start('Game'));
-    label.setInteractive().on('pointerdown', () => this.scene.start('Game'));
+    void label;
     this.add.text(width / 2, height * 0.83, 'Tap the glowing target 10 times', {
       fontSize: '14px', color: '#8291ad',
     }).setOrigin(0.5);
