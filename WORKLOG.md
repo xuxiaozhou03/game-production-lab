@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Stage:** Production workflow v1 is merged. The executable H5 starter and its dedicated quality workflow are merged to main; PR checks passed. Post-merge main-branch verification is running. Game 001 (classic directional 2048) remains frozen and was not changed by the starter work.
+**Stage:** Production workflow v1 and runnable H5 starter are merged. The starter's PR checks and main-branch verification both passed. Game 001 (classic directional 2048) remains frozen and was not changed by the starter work.
 
 ## Current status
 
@@ -15,9 +15,9 @@
 | Production workflow v1 | Merged | `docs/production-process/PRODUCTION_WORKFLOW.md` |
 | Visual art direction and AI asset standards | Merged | `docs/production-standards/` |
 | Runnable Phaser H5 starter | Merged | `templates/h5-game/`; Phaser 4 + TypeScript + Vite |
-| Starter unit tests and gameplay E2E | PR checks passed | Vitest rules tests; Playwright desktop and Pixel 7 touch-emulation |
-| Visual evidence capture | Implemented | Title, gameplay and result screenshots uploaded as Actions artifact |
-| Starter quality workflow | Merged; main-branch run in progress at update time | `.github/workflows/h5-starter.yml` |
+| Starter unit tests and gameplay E2E | Passed | Vitest rules tests; Playwright desktop and Pixel 7 touch-emulation |
+| Visual evidence capture | Passed | Title, gameplay and result screenshots uploaded as Actions artifact |
+| Starter quality workflow | Passed on PR and main | `.github/workflows/h5-starter.yml` |
 | Pixel-baseline visual comparison | Not implemented | Current stage captures and retains screenshots; human review still required |
 | Platform adaptation template | Merged | `templates/platform-adaptation/README.md` |
 | Real-device validation | Pending | Playwright device emulation is not physical-device certification |
@@ -27,8 +27,8 @@
 
 - PR #18 merged as `61fbc74dd081efbe5ec5066ef9e35338a533a355`.
 - PR quality run `50421777373` passed typecheck, Vitest, production build, Playwright desktop/mobile-emulation tests and artifact upload.
-- Playwright artifact includes screenshots/reports/traces: [run 50421777373](https://github.com/xuxiaozhou03/game-production-lab/actions/runs/50421777373).
-- Main push verification: [run 50421946486](https://github.com/xuxiaozhou03/game-production-lab/actions/runs/50421946486) (check current status before treating main validation as complete).
+- Main push verification run `50421946486` also passed all steps.
+- Main run visual artifact: [screenshots, report and traces](https://github.com/xuxiaozhou03/game-production-lab/actions/runs/50421946486).
 - The example game is intentionally disposable and is not a prescribed art direction.
 - Screenshot capture is not yet pixel-baseline comparison. Human visual review remains mandatory.
 
