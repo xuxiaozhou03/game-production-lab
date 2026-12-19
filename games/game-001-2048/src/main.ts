@@ -57,6 +57,11 @@ class NumberMergeScene extends Phaser.Scene {
   private reducedMotion = false;
   private mergedTileIds = new Set<string>();
   private audioContext: AudioContext | null = null;
+  private audioUnlocking = false;
+  private pendingTones: Array<{ frequency: number; duration: number; wave: OscillatorType; volume: number; delay: number }> = [];
+  private audioScheduledCount = 0;
+  private audioError = '';
+  private vibrationCount = 0;
   private soundEnabled = true;
   private lastSound = 'none';
   constructor() { super('Gameplay'); }
@@ -66,6 +71,9 @@ class NumberMergeScene extends Phaser.Scene {
     this.bestScore = loadBestScore();
     this.state = createNewGame(Math.random, this.bestScore);
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Unlock Web Audio from the native trusted gesture before Phaser handles it.
+    // Mobile browsers may suspend AudioContext until this exact user interaction.
+    gameRoot!.addEventListener('pointerdown', this.unlockAudio, { capture: true, passive: true });
     this.input.on('pointerdown', this.onPointerDown, this);
     this.input.on('pointerup', this.onPointerUp, this);
     this.input.on('pointerupoutside', this.cancelPointer, this);
@@ -78,19 +86,39 @@ class NumberMergeScene extends Phaser.Scene {
   private ensureAudioContext(): AudioContext | null {
     try {
       const AudioCtor = window.AudioContext;
-      if (!AudioCtor) return null;
+      if (!AudioCtor) {
+        this.audioError = 'AudioContext unavailable';
+        return null;
+      }
       this.audioContext ??= new AudioCtor();
-      if (this.audioContext.state === 'suspended') void this.audioContext.resume();
       return this.audioContext;
-    } catch { return null; }
+    } catch (error) {
+      this.audioError = error instanceof Error ? error.message : 'AudioContext initialization failed';
+      return null;
+    }
   }
-  private playTone(
-    frequency: number, duration = 0.07, wave: OscillatorType = 'sine', volume = 0.075,
-    delay = 0,
-  ): void {
-    if (!this.soundEnabled) return;
+  private unlockAudio = (): void => {
     const context = this.ensureAudioContext();
-    if (!context) return;
+    if (!context || context.state === 'running' || this.audioUnlocking) return;
+    this.audioUnlocking = true;
+    // resume() is invoked synchronously inside the trusted pointerdown gesture.
+    void context.resume().then(() => {
+      this.audioUnlocking = false;
+      if (context.state !== 'running') return;
+      this.audioError = '';
+      const queued = this.pendingTones.splice(0);
+      queued.forEach((tone) => this.scheduleTone(context, tone.frequency, tone.duration, tone.wave, tone.volume, tone.delay));
+      this.publishGameState();
+    }).catch((error: unknown) => {
+      this.audioUnlocking = false;
+      this.audioError = error instanceof Error ? error.message : 'Audio resume rejected';
+      this.publishGameState();
+    });
+  };
+  private scheduleTone(
+    context: AudioContext, frequency: number, duration: number, wave: OscillatorType,
+    volume: number, delay: number,
+  ): void {
     try {
       const startAt = context.currentTime + delay;
       const oscillator = context.createOscillator();
@@ -104,7 +132,34 @@ class NumberMergeScene extends Phaser.Scene {
       gain.connect(context.destination);
       oscillator.start(startAt);
       oscillator.stop(startAt + duration + 0.025);
-    } catch { /* Audio is optional. */ }
+      this.audioScheduledCount += 1;
+      this.publishGameState();
+    } catch (error) {
+      this.audioError = error instanceof Error ? error.message : 'Audio playback scheduling failed';
+      this.publishGameState();
+    }
+  }
+  private playTone(
+    frequency: number, duration = 0.07, wave: OscillatorType = 'sine', volume = 0.075,
+    delay = 0,
+  ): void {
+    if (!this.soundEnabled) return;
+    const context = this.ensureAudioContext();
+    if (!context) return;
+    if (context.state !== 'running') {
+      this.pendingTones.push({ frequency, duration, wave, volume, delay });
+      this.unlockAudio();
+      return;
+    }
+    this.scheduleTone(context, frequency, duration, wave, volume, delay);
+  }
+  private vibrate(pattern: number | number[]): void {
+    try {
+      if (typeof navigator.vibrate === 'function' && navigator.vibrate(pattern)) {
+        this.vibrationCount += 1;
+        this.publishGameState();
+      }
+    } catch { /* Haptics are optional and browser-dependent. */ }
   }
   private playMoveSound(): void {
     this.lastSound = 'move';
@@ -219,8 +274,12 @@ class NumberMergeScene extends Phaser.Scene {
     if (result.merged) {
       const mergedValue = result.state.board.flat().find((tile) => tile && this.mergedTileIds.has(tile.id))?.value ?? 4;
       this.playMergeSound(mergedValue);
+      this.vibrate(mergedValue >= 512 ? [28, 32, 42] : mergedValue >= 128 ? [22, 28, 30] : [16, 24, 18]);
     }
-    else this.playMoveSound();
+    else {
+      this.playMoveSound();
+      this.vibrate(8);
+    }
     if (this.state.phase !== 'playing') this.playEndSound(this.state.phase === 'won');
     this.renderGame(true, result.merged);
   }
@@ -296,6 +355,10 @@ class NumberMergeScene extends Phaser.Scene {
     root.dataset.gameScore = String(this.state.score);
     root.dataset.gameSoundEnabled = String(this.soundEnabled);
     root.dataset.gameLastSound = this.lastSound;
+    root.dataset.gameAudioState = this.audioContext?.state ?? 'not-created';
+    root.dataset.gameAudioScheduled = String(this.audioScheduledCount);
+    root.dataset.gameAudioError = this.audioError;
+    root.dataset.gameVibrationCount = String(this.vibrationCount);
     root.dataset.gameLastInput = this.lastInput;
     root.dataset.gameBoard = JSON.stringify(this.state.board.map((row) => row.map((tile) => tile?.value ?? 0)));
     root.dataset.gameBoardRect = JSON.stringify({
