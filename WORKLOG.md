@@ -21,7 +21,7 @@
 | Pixel-baseline visual comparison | Not implemented | Current stage captures and retains screenshots; human review still required |
 | Platform adaptation template | Merged | `templates/platform-adaptation/README.md` |
 | Real-device validation | Pending | Playwright device emulation is not physical-device certification |
-| Game 002 | Not started | Must complete M0/M1 before implementation |
+| Game 002 — 彩虹分装 | M0/M1 approved; implementation preparation | `docs/games/game-002-rainbow-sort/GDD.md`; standard Water Sort, garden/wood tabletop cartoon art direction, five solver-verified fixed levels. Implementation has not started.
 
 ## H5 starter delivery
 
@@ -54,7 +54,7 @@ H5 is the default validation surface when it adds value, not a mandatory interme
 1. Complete a physical-phone smoke test of the starter; browser emulation alone is insufficient.
 2. Add pixel-baseline visual comparison only after stable screenshot fixtures and review ownership are agreed.
 3. Extract further reusable services only after the starter is used by another game.
-4. Before Game 002 coding, complete M0 and M1, including approved gameplay key art and asset plan.
+4. Game 002 M0/M1 approved. Next: create the isolated game scaffold and core-rule/level-solver PR, then playable-loop and art/audio QA PRs. Do not change Game 001.
 
 ## Update convention
 
