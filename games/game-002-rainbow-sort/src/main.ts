@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-/// <reference types="vite/client" />
 import Phaser from 'phaser';
 import { cloneBoard, isCompletedTube, isSolved, pour, type Board, type Move } from './core/water-sort';
 import { LEVELS } from './levels/levels';
@@ -64,7 +63,7 @@ class RainbowScene extends Phaser.Scene {
     const plate = this.add.rectangle(0, 0, w, 48, enabled ? 0xfff7e8 : 0xe3d7c4, 1).setStrokeStyle(2, 0xb98e5e).setInteractive({ useHandCursor: enabled });
     const t = this.text(0, 0, label, 15, enabled ? '#654c35' : '#a99a85', true);
     c.add([plate, t]);
-    if (enabled) plate.on('pointerdown', () => { this.sfx.unlock(); this.sound.play('tap'); action(); });
+    if (enabled) plate.on('pointerdown', () => { this.sfx.unlock(); this.sfx.play('tap'); action(); });
     this.ui?.add(c);
     return c;
   }
@@ -95,7 +94,7 @@ class RainbowScene extends Phaser.Scene {
     this.ui?.add(this.text(W / 2, 151, def.hint, 12, '#8b795e'));
     this.ui?.add(this.text(W - 68, 78, `已完成 ${this.levelIndex}/5`, 12, '#8b795e'));
     this.button(326, 78, 78, this.soundOn ? '♫ 音效' : '音效关', () => {
-      this.soundOn = !this.soundOn; this.sound.setEnabled(this.soundOn); this.drawGameplay();
+      this.soundOn = !this.soundOn; this.sfx.setEnabled(this.soundOn); this.drawGameplay();
     });
     this.layoutTubes();
     this.renderTubes();
@@ -151,10 +150,10 @@ class RainbowScene extends Phaser.Scene {
 
   private onTubeTap(index: number): void {
     if (this.phase !== 'playing' || this.busy) return;
-    this.sound.unlock();
+    this.sfx.unlock();
     if (this.selected === null) {
-      if (!this.board[index].length || isCompletedTube(this.board[index])) { this.sound.play('invalid'); this.bump(index); return; }
-      this.selected = index; this.sound.play('select'); this.renderTubes(); this.publishDebug(); return;
+      if (!this.board[index].length || isCompletedTube(this.board[index])) { this.sfx.play('invalid'); this.bump(index); return; }
+      this.selected = index; this.sfx.play('select'); this.renderTubes(); this.publishDebug(); return;
     }
     if (this.selected === index) {
       this.selected = null; this.renderTubes(); this.publishDebug(); return;
@@ -162,13 +161,13 @@ class RainbowScene extends Phaser.Scene {
     const result = pour(this.board, this.selected, index);
     if (!result) {
       if (this.board[index].length && !isCompletedTube(this.board[index])) {
-        this.selected = index; this.sound.play('select'); this.renderTubes();
-      } else { this.sound.play('invalid'); this.bump(index); }
+        this.selected = index; this.sfx.play('select'); this.renderTubes();
+      } else { this.sfx.play('invalid'); this.bump(index); }
       this.publishDebug(); return;
     }
     this.history.push(cloneBoard(this.board));
     this.board = result.board; this.selected = null; this.busy = true;
-    this.sound.play('pour');
+    this.sfx.play('pour');
     this.animatePour(result.move, () => {
       this.busy = false;
       if (isSolved(this.board)) this.showLevelClear();
@@ -191,14 +190,14 @@ class RainbowScene extends Phaser.Scene {
 
   private undo(): void {
     if (!this.history.length || this.busy) return;
-    this.board = this.history.pop()!; this.selected = null; this.sound.play('undo'); this.drawGameplay();
+    this.board = this.history.pop()!; this.selected = null; this.sfx.play('undo'); this.drawGameplay();
   }
   private addExtraTube(): void {
     if (this.extraTubeUsed || this.busy) return;
-    this.board.push([]); this.extraTubeUsed = true; this.selected = null; this.sound.play('tap'); this.drawGameplay();
+    this.board.push([]); this.extraTubeUsed = true; this.selected = null; this.sfx.play('tap'); this.drawGameplay();
   }
   private showLevelClear(): void {
-    this.phase = 'clear'; this.sound.play('win'); this.clearUi(); this.clearTubes();
+    this.phase = 'clear'; this.sfx.play('win'); this.clearUi(); this.clearTubes();
     this.ui?.add(this.text(W / 2, 320, '✦ 整理完成 ✦', 34, '#76523a', true));
     this.ui?.add(this.text(W / 2, 380, '每一种颜色都找到自己的家了！', 15, '#806a50'));
     this.ui?.add(this.text(W / 2, 435, '✿   ✦   ✿   ✦   ✿', 24, '#d69b4e'));
