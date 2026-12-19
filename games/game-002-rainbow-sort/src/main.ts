@@ -6,14 +6,12 @@ import './style.css';
 
 const W = 390, H = 844;
 const PALETTE: Record<string, number> = { coral: 0xf47f78, aqua: 0x61c8c4, lemon: 0xf4cf62, violet: 0x9b88d8 };
-const COLORS = ['coral', 'aqua', 'lemon', 'violet'];
 type Phase = 'title' | 'playing' | 'clear' | 'all-clear';
 type DebugApi = { getState: () => { phase: Phase; level: number; board: Board; selected: number | null }; getTubePoint: (index: number) => { x: number; y: number }; solve: () => void };
 declare global { interface Window { __rainbowDebug?: DebugApi } }
 
 class RainbowScene extends Phaser.Scene {
   private board: Board = [];
-  private initial: Board = [];
   private history: Board[] = [];
   private levelIndex = 0;
   private selected: number | null = null;
@@ -25,9 +23,6 @@ class RainbowScene extends Phaser.Scene {
   private ui: Phaser.GameObjects.Container | null = null;
   private sound = new SoundEffects();
   private soundOn = true;
-  private scoreText!: Phaser.GameObjects.Text;
-  private hintText!: Phaser.GameObjects.Text;
-  private bg!: Phaser.GameObjects.Graphics;
 
   constructor() { super('Rainbow'); }
 
@@ -56,7 +51,6 @@ class RainbowScene extends Phaser.Scene {
       g.fillStyle(0xe6b94f).fillCircle(x, y, 4);
     }
     this.add.text(W / 2, 36, '✿  GARDEN PUZZLE  ✿', { fontFamily: 'Georgia, serif', fontSize: '12px', color: '#66865b', letterSpacing: 2 }).setOrigin(0.5);
-    this.bg = g;
   }
 
   private clearUi(): void { this.ui?.destroy(true); this.ui = this.add.container(0, 0); }
@@ -86,8 +80,7 @@ class RainbowScene extends Phaser.Scene {
   private startLevel(index: number): void {
     this.levelIndex = index;
     const definition = LEVELS[index];
-    this.initial = cloneBoard(definition.tubes);
-    this.board = cloneBoard(this.initial);
+    this.board = cloneBoard(definition.tubes);
     this.history = []; this.selected = null; this.extraTubeUsed = false; this.phase = 'playing'; this.busy = false;
     this.drawGameplay();
   }
@@ -97,10 +90,8 @@ class RainbowScene extends Phaser.Scene {
     const def = LEVELS[this.levelIndex];
     this.ui?.add(this.text(64, 78, `第 ${def.id} 关`, 20, '#715239', true));
     this.ui?.add(this.text(W / 2, 116, def.name, 24, '#76523a', true));
-    this.hintText = this.text(W / 2, 151, def.hint, 12, '#8b795e');
-    this.ui?.add(this.hintText);
-    this.scoreText = this.text(W - 68, 78, `已完成 ${this.levelIndex}/5`, 12, '#8b795e');
-    this.ui?.add(this.scoreText);
+    this.ui?.add(this.text(W / 2, 151, def.hint, 12, '#8b795e'));
+    this.ui?.add(this.text(W - 68, 78, `已完成 ${this.levelIndex}/5`, 12, '#8b795e'));
     this.button(326, 78, 78, this.soundOn ? '♫ 音效' : '音效关', () => {
       this.soundOn = !this.soundOn; this.sound.setEnabled(this.soundOn); this.drawGameplay();
     });
