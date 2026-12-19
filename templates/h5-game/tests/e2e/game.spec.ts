@@ -46,6 +46,12 @@ test('player completes the core loop with real pointer/touch taps', async ({ pag
 
   await expect.poll(() => page.evaluate(() => window.__starterDebug?.getState().phase)).toBe('result');
   await page.screenshot({ path: `test-results/visual/${info.project.name}-result.png` });
+
+  const resultBox = await page.locator('#game canvas').boundingBox();
+  if (!resultBox) throw new Error('Game canvas has no layout box');
+  await tap(page, resultBox.x + resultBox.width / 2, resultBox.y + resultBox.height * 0.59, useTouch);
+  await expect.poll(() => page.evaluate(() => window.__starterDebug?.getState().phase)).toBe('playing');
+  await expect.poll(() => page.evaluate(() => window.__starterDebug?.getState().score)).toBe(0);
 });
 
 test('keeps the game canvas within a narrow phone viewport', async ({ page }) => {
