@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
-type Debug = { getState: () => { phase: string; level: number; board: string[][]; selected: number | null }; getTubePoint: (i: number) => { x: number; y: number } };
+type Debug = { getState: () => { phase: string; level: number; board: string[][]; selected: number | null; busy: boolean }; getTubePoint: (i: number) => { x: number; y: number } };
 async function tapLogical(page: Page, x: number, y: number): Promise<void> {
   const box = await page.locator('canvas').boundingBox();
   if (!box) throw new Error('Game canvas missing');
@@ -41,6 +41,7 @@ test('selects tubes, pours, undoes and restarts with real pointer input', async 
   const before = await page.evaluate(() => (window as unknown as { __rainbowDebug: Debug }).__rainbowDebug.getState().board);
   await tapTube(page, 0); await tapTube(page, 2);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __rainbowDebug: Debug }).__rainbowDebug.getState().board)).not.toEqual(before);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __rainbowDebug: Debug }).__rainbowDebug.getState().busy)).toBe(false);
   await tapLogical(page, 70, 730);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __rainbowDebug: Debug }).__rainbowDebug.getState().board)).toEqual(before);
   await tapLogical(page, 195, 730);
