@@ -6,5 +6,13 @@
     "category": "PUZZLE",
     "status": "published",
     "path": "./games/2048/"
+  },
+  {
+    "id": "game-002-rainbow-sort",
+    "title": "彩虹分装",
+    "description": "在花园木桌上整理彩色液体，完成五道轻松益智关卡。",
+    "category": "PUZZLE",
+    "status": "published",
+    "path": "./games/rainbow-sort/"
   }
 ]
