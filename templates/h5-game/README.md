@@ -23,9 +23,9 @@ npm run test:e2e
 npm run test:ci
 ```
 
-Playwright runs desktop Chromium and Pixel 7 emulation projects. It verifies the title scene, starts a game, hits targets through pointer input on desktop and touchscreen taps in mobile emulation, reaches the result scene, and checks a narrow viewport. It captures title, gameplay and result screenshots under `test-results/visual/`; CI uploads these with the Playwright report and traces.
+Playwright runs desktop Chromium and Pixel 7 emulation projects. It verifies the title scene, starts a game, hits targets through pointer input on desktop and touchscreen taps in mobile emulation, reaches the result scene, and checks a narrow viewport. A PNG pixel-content smoke assertion checks that title, gameplay and result canvases contain visible non-uniform rendered content, guarding against blank/black frames. It captures title, gameplay and result screenshots under `test-results/visual/`; CI uploads these with the Playwright report and traces.
 
-Emulation is not physical-device certification. Test touch, audio, safe areas, lifecycle, performance and readability on actual target phones before release.
+This is a visual smoke check, not pixel-baseline regression comparison or subjective art approval. Emulation is not physical-device certification. Test touch, audio, safe areas, lifecycle, performance and readability on actual target phones before release.
 
 ## Replace the example
 
