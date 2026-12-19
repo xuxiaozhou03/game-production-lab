@@ -1,4 +1,6 @@
+/// <reference types="vite/client" />
 import Phaser from 'phaser';
+import { advanceProgress } from './core/progress';
 import './style.css';
 
 type GamePhase = 'menu' | 'playing' | 'result';
@@ -79,7 +81,7 @@ class GameScene extends Phaser.Scene {
 
   private hitTarget(): void {
     if (this.phase !== 'playing') return;
-    this.score += 1;
+    this.score = advanceProgress(this.score, TARGET_SCORE);
     this.scoreLabel.setText(`${this.score} / ${TARGET_SCORE}`);
     if (this.score >= TARGET_SCORE) {
       this.phase = 'result';
