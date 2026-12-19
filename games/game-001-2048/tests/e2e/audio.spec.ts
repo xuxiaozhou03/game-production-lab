@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('game audio can be muted and merge events trigger the merge sound cue', async ({ page }) => {
+test('game audio unlocks, merge cues are scheduled, and merge haptics fire', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as Window & { __vibrationPatterns?: Array<number | number[]> };
+    w.__vibrationPatterns = [];
+    Object.defineProperty(Navigator.prototype, 'vibrate', {
+      configurable: true,
+      value: (pattern: number | number[]) => {
+        w.__vibrationPatterns?.push(pattern);
+        return true;
+      },
+    });
+  });
   await page.goto('/?fixture=merge');
   const root = page.locator('#game-root');
   await expect(root).toHaveAttribute('data-game-ready', 'true');
@@ -25,4 +36,11 @@ test('game audio can be muted and merge events trigger the merge sound cue', asy
   await page.mouse.up();
   await expect(root).toHaveAttribute('data-game-score', '4');
   await expect(root).toHaveAttribute('data-game-last-sound', 'merge');
+  await expect(root).toHaveAttribute('data-game-audio-scheduled', /[1-9]/);
+  await expect(root).toHaveAttribute('data-game-vibration-count', '1');
+  const patterns = await page.evaluate(() =>
+    (window as Window & { __vibrationPatterns?: Array<number | number[]> }).__vibrationPatterns ?? [],
+  );
+  expect(patterns).toHaveLength(1);
+  expect(patterns[0]).toEqual([16, 24, 18]);
 });
