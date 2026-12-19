@@ -5,12 +5,10 @@ on:
     branches: [main]
     paths:
       - 'templates/h5-game/**'
-      - '.github/workflows/h5-starter.yml'
   pull_request:
     branches: [main]
     paths:
       - 'templates/h5-game/**'
-      - '.github/workflows/h5-starter.yml'
   workflow_dispatch:
 
 permissions:
