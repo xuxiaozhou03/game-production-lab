@@ -122,6 +122,12 @@ class ResultScene extends Phaser.Scene {
       fontSize: '20px', fontStyle: 'bold', color: '#10251f',
     }).setOrigin(0.5);
     button.on('pointerdown', () => this.scene.start('Game'));
+    if (import.meta.env.DEV) {
+      window.__starterDebug = {
+        getState: () => ({ phase: 'result', score: data.score, target: null }),
+        getTarget: () => null,
+      };
+    }
   }
 }
 
