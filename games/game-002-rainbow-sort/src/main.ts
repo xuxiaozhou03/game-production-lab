@@ -8,7 +8,7 @@ import './style.css';
 const W = 390, H = 844;
 const PALETTE: Record<string, number> = { coral: 0xf47f78, aqua: 0x61c8c4, lemon: 0xf4cf62, violet: 0x9b88d8 };
 type Phase = 'title' | 'playing' | 'clear' | 'all-clear';
-type DebugApi = { getState: () => { phase: Phase; level: number; board: Board; selected: number | null }; getTubePoint: (index: number) => { x: number; y: number }; solve: () => void };
+type DebugApi = { getState: () => { phase: Phase; level: number; board: Board; selected: number | null; busy: boolean }; getTubePoint: (index: number) => { x: number; y: number }; solve: () => void };
 declare global { interface Window { __rainbowDebug?: DebugApi } }
 
 class RainbowScene extends Phaser.Scene {
@@ -222,7 +222,7 @@ class RainbowScene extends Phaser.Scene {
   private publishDebug(): void {
     if (!import.meta.env.DEV) return;
     window.__rainbowDebug = {
-      getState: () => ({ phase: this.phase, level: this.levelIndex + 1, board: cloneBoard(this.board), selected: this.selected }),
+      getState: () => ({ phase: this.phase, level: this.levelIndex + 1, board: cloneBoard(this.board), selected: this.selected, busy: this.busy }),
       getTubePoint: (index: number) => ({ ...this.tubePoints[index] }),
       solve: () => { this.startLevel(this.levelIndex); const level = LEVELS[this.levelIndex]; void level; }
     };
