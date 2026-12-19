@@ -1,14 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-declare global {
-  interface Window {
-    __starterDebug?: {
-      getState: () => { phase: string; score: number; target: { x: number; y: number } | null };
-      getTarget: () => { x: number; y: number } | null;
-    };
-  }
-}
-
 async function tap(page: Page, x: number, y: number, useTouch: boolean): Promise<void> {
   if (useTouch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
